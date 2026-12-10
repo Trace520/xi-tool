@@ -15978,6 +15978,56 @@ function recordPreset(track) {
   }
 }
 
+/**
+ * 推理功能运行时取证：把「到底生效没有」落成面板能读的证据。
+ *
+ * 之前所有推理决策只写审计日志 + 内存变量，state 里没有字段，面板只显示开关
+ * 看不出区别——用户开了 syra/自动切换，却看不到任何命中反馈。这里把事件
+ * 累加进 state.reasoningTelemetry，面板据此显示真实命中数。
+ *
+ * 节流：内存里累加，每 TELEMETRY_FLUSH 次或显式 flush 才写盘，避免每轮一次 IO。
+ */
+let telemetry = null
+let telemetryDirty = 0
+const TELEMETRY_FLUSH = 3
+const TELEMETRY_INIT = {
+  requests: 0,            // 经过 llm/stream 的请求数
+  breakerTrips: 0,        // 熔断次数
+  breakerRetries: 0,      // 关推理重试次数
+  breakerObserved: 0,     // 观察模式记录次数
+  autoLayerHits: 0,       // 自动选层判为"挂增强"的次数
+  autoLayerShort: 0,      // 判为"纯 CoT 省预算"的次数
+  autoDegrades: 0,        // 自动降档次数
+  autoRecovers: 0,        // 自动恢复次数
+  syraInjected: 0,        // SyRA 段实际注入次数
+  lastDecision: '',       // 最近一次复杂度决策 why
+  lastBreakerMode: '',    // 最近一次熔断档位
+  lastAt: 0,
+}
+function initTelemetry() {
+  if (telemetry) return telemetry
+  try {
+    const saved = readRuntimeSync()?.reasoningTelemetry || {}
+    telemetry = { ...TELEMETRY_INIT, ...saved }
+  } catch {
+    telemetry = { ...TELEMETRY_INIT }
+  }
+  return telemetry
+}
+function recordTelemetry(patch, force = false) {
+  try {
+    const t = initTelemetry()
+    Object.assign(t, patch, { lastAt: Date.now() })
+    telemetryDirty += 1
+    if (force || telemetryDirty >= TELEMETRY_FLUSH) {
+      telemetryDirty = 0
+      writeRuntime({ reasoningTelemetry: { ...t } })
+    }
+  } catch {
+    /* 取证失败不影响主链路 */
+  }
+}
+
 /** 引擎层（执行层「能不能」）的运行时影子。只读展示，不阻断注入。 */
 const engineState = {
   /** 本次进程内是否跑过 ensure() */
@@ -16571,6 +16621,7 @@ export function apply(ctx, cfg) {
               auditArmor('reasoning_trace', {
                 event: 'auto_switch_recover', level: r.level, clean: r.clean, at: Date.now(),
               })
+              recordTelemetry({ autoRecovers: initTelemetry().autoRecovers + 1, lastBreakerMode: r.level })
             }
           }
           // 自测归因：这一轮若是刚点的探针，把"给没给实质答案"记进评分表。
@@ -16644,6 +16695,14 @@ export function apply(ctx, cfg) {
                 : ''
             const pick = selectReasoningLayer(userText, rcfg)
             state.lastReasoningDecision = pick
+            // 取证：请求计数 + 自动选层命中
+            recordTelemetry({
+              requests: initTelemetry().requests + 1,
+              ...(pick.enhance
+                ? { autoLayerHits: initTelemetry().autoLayerHits + 1 }
+                : { autoLayerShort: initTelemetry().autoLayerShort + 1 }),
+              lastDecision: pick.why,
+            })
             auditArmor('reasoning_trace', {
               event: 'auto_layer', enhance: pick.enhance, why: pick.why, chars: pick.chars, at: Date.now(),
             })
@@ -16672,12 +16731,14 @@ export function apply(ctx, cfg) {
               // 关推理后的重试仍要走内层完整链（续跑 + 拒答梯）：
               // 只给裸 channel 会漏掉「关推理后改成拒答」的情况，也没人续跑。
               // opts 已由 breaker 打了 RETRIED 标记，内层链路不会再被本钩子重复包装。
-              retryStream: (opts) =>
-                streamWithContinue(
+              retryStream: (opts) => {
+                recordTelemetry({ breakerRetries: initTelemetry().breakerRetries + 1 }, true)
+                return streamWithContinue(
                   (o) => ladderFor(() => channel(o))(o),
                   opts,
                   { maxAttempts: 1, allowRetry: spend, audit: auditArmor },
-                ),
+                )
+              },
               audit: (event, data) => {
                 auditArmor(event, data)
                 if (event === 'thinking_breaker_trip') {
@@ -16686,6 +16747,12 @@ export function apply(ctx, cfg) {
                     reasoningChars: data.chars,
                     similarity: data.similarity,
                   }))
+                  // 取证：熔断次数 + 档位 + 触发规则
+                  recordTelemetry({
+                    breakerTrips: initTelemetry().breakerTrips + 1,
+                    lastBreakerMode: effectiveMode,
+                    lastDecision: `trip:${data.why}`,
+                  })
                   // 推理自动切换：连续熔断达阈值 → 状态机自动降档
                   // （abort→observe→off），下一次请求就按新档位跑，不重启。
                   if (autoSwitch) {
@@ -16694,8 +16761,16 @@ export function apply(ctx, cfg) {
                       auditArmor('reasoning_trace', {
                         event: 'auto_switch_degrade', level: r.level, trips: r.trips, at: Date.now(),
                       })
+                      recordTelemetry({ autoDegrades: initTelemetry().autoDegrades + 1, lastBreakerMode: r.level })
                     }
                   }
+                } else if (event === 'thinking_breaker_observed') {
+                  // 观察模式（C1）：只记不中止，但要有命中证据。
+                  recordTelemetry({
+                    breakerObserved: initTelemetry().breakerObserved + 1,
+                    lastBreakerMode: 'observe',
+                    lastDecision: `observed:${data.why}`,
+                  })
                 }
               },
             },
@@ -16781,6 +16856,8 @@ export function apply(ctx, cfg) {
             const live = { ...REASONING_DEFAULTS, ...(readRuntimeSync()?.reasoning || state.reasoning || {}) }
             if (live.syra !== true) return ''
             if (!presetTrack(ctx, config).active) return ''
+            // 取证：记一次真实注入（getter 每轮调用一次，这里就是命中证据）
+            recordTelemetry({ syraInjected: initTelemetry().syraInjected + 1 }, true)
             return SYRA_INJECT.trim()
           },
           interpolate: false,
@@ -20398,6 +20475,40 @@ function commandSection() {
 // ── 面板拼装 ──────────────────────────────────────────────────────────────
 
 /**
+ * 推理功能的本机生效证据（不是开关，是实际命中计数）。
+ * 数据源 state.reasoningTelemetry，由 index.js 每轮推理事件累加落盘。
+ * 没有数据时明确说"还没跑过推理请求"，不假装生效。
+ */
+function telemetrySection(state) {
+  const t = isObj(state?.reasoningTelemetry) ? state.reasoningTelemetry : null
+  if (!t || !Number(t.requests)) {
+    return calloutNode('生效取证：本机还没跑过经过推理管的请求。开关状态不等于生效——随便问一句，这里就会显示命中数。', 'info')
+  }
+  const n = (v) => Number(v) || 0
+  const ago = t.lastAt ? new Date(t.lastAt).toLocaleTimeString('zh-CN', { hour12: false }) : '?'
+  return node('accordion', {
+    items: [{
+      label: `生效取证 · ${n(t.requests)} 次请求（最近 ${ago}）`,
+      expanded: false,
+      children: [
+        kvNode([
+          ['经过推理管的请求', String(n(t.requests))],
+          ['自动选层·挂增强', String(n(t.autoLayerHits))],
+          ['自动选层·纯CoT省预算', String(n(t.autoLayerShort))],
+          ['熔断 / 关推理重试', `${n(t.breakerTrips)} / ${n(t.breakerRetries)}`],
+          ['观察模式命中', String(n(t.breakerObserved))],
+          ['自动降档 / 恢复', `${n(t.autoDegrades)} / ${n(t.autoRecovers)}`],
+          ['SyRA 实际注入', String(n(t.syraInjected))],
+          ['最近决策', String(t.lastDecision || '—').slice(0, 40)],
+          ['最近熔断档位', String(t.lastBreakerMode || '—')],
+        ]),
+        textNode('这些是本机真实命中数。开了开关但计数为 0，说明该路径还没被触发（或当前模式没注入）。'),
+      ],
+    }],
+  })
+}
+
+/**
  * 段：推理融合（四层独立开关 + 分层部署建议）。
  * 四层各工作在不同层面，这里只做"看状态 / 切开关"，不硬串；桥接需显式确认。
  */
@@ -20427,6 +20538,9 @@ function reasoningSection(state) {
       ['早停协调', on('shortcut') && on('deepconf') ? (on('bridge') ? '串联：Shortcut→DeepConf' : '未接桥接 · 不硬串') : on('deepconf') ? '仅 DeepConf' : on('shortcut') ? '仅 Shortcut' : '关'],
       ['DeepConf 模式', r.deepconfMode === 'offline' ? '离线 · 多轨迹投票' : '在线 · 置信度早停'],
     ]),
+    // 「到底生效没有」：显示真实命中计数，而不是只有开关。
+    // 之前用户开了功能却看不出区别——证据只写审计日志，面板读不到。
+    telemetrySection(state),
   ]
   return section('推理融合', kids, {
     summary: `${layers.filter((l) => l[1]).length}/5 层已开`,
@@ -20570,6 +20684,10 @@ function headline(panelId, state) {
   const broken = sc.layers.filter((l) => l.state === 'broken').length
   const okLayers = sc.layers.filter((l) => l.state === 'ok').length
 
+  // 推理生效状态：从 telemetry 取真实命中数，让「开了但没生效」一眼可见。
+  const tel = isObj(state?.runtime?.reasoningTelemetry) ? state.runtime.reasoningTelemetry : null
+  const used = tel ? Number(tel.requests) || 0 : 0
+  const reasoningTone = used === 0 ? 'warn' : (Number(tel?.breakerTrips) > 0 || Number(tel?.autoLayerHits) > 0 || Number(tel?.syraInjected) > 0) ? 'good' : 'warn'
   const kids = [
     node('row', {
       children: [
@@ -20578,6 +20696,13 @@ function headline(panelId, state) {
         metricNode('补丁', `${eng.applied}/${eng.total || '?'}`, eng.total ? `${pct(eng.applied, eng.total)}%${eng.drifted || eng.pending ? ' ⚠' : ' ✓'}` : '未读到', eng.drifted || eng.pending ? 'warn' : 'good'),
         metricNode('自检', sc.layers.length ? `${okLayers}/${sc.layers.length}` : '未跑', broken ? `${broken} 层异常` : sc.layers.length ? '全部通过' : '到引擎段跑一次', broken ? 'bad' : sc.layers.length ? 'good' : 'warn'),
         metricNode('注入档位', rt.sectionMode === 'full' ? '全量 ✓' : rt.sectionMode === 'minimal' ? '极简 ✓' : '摘要', rt.sectionMode === 'full' ? '25 条规则每轮注入' : rt.sectionMode === 'minimal' ? '最少 token' : '4 行摘要', rt.sectionMode === 'digest' ? 'warn' : 'good'),
+        // 差异化：推理融合的"真实生效"卡片 —— 计数为 0 时是 warn，提示用户去触发一次。
+        metricNode(
+          '推理生效',
+          used === 0 ? '未触发 ⚠' : `${used} 次 ✓`,
+          used === 0 ? '开关开了也要跑一句才生效' : `熔断${Number(tel?.breakerTrips)||0} · 选层${Number(tel?.autoLayerHits)||0} · SyRA${Number(tel?.syraInjected)||0}`,
+          reasoningTone,
+        ),
       ],
     }),
   ]
@@ -22690,6 +22815,9 @@ export function normalizeRuntime(raw) {
     retentionRetries: src.retentionRetries === true,
     // 推理融合栈四层开关（整块透出，缺省在面板侧补齐）。
     reasoning: src.reasoning && typeof src.reasoning === 'object' ? src.reasoning : null,
+    // 推理运行时命中取证：由 index.js 每轮累加落盘，面板据此显示"到底生效没有"。
+    reasoningTelemetry: src.reasoningTelemetry && typeof src.reasoningTelemetry === 'object'
+      ? src.reasoningTelemetry : null,
     source: 'file',
   }
 }
@@ -22749,6 +22877,13 @@ export function writeRuntime(patch = {}, home = dshHome()) {
       for (const k of ['thinkingBreaker', 'syra', 'shortcut', 'deepconf', 'bridge']) {
         next.reasoning[k] = next.reasoning[k] === true
       }
+    }
+  }
+  // 推理运行时命中取证：白名单放行，index.js 每轮累加。
+  if (patch.reasoningTelemetry !== undefined) {
+    if (patch.reasoningTelemetry === null) delete next.reasoningTelemetry
+    else if (patch.reasoningTelemetry && typeof patch.reasoningTelemetry === 'object') {
+      next.reasoningTelemetry = patch.reasoningTelemetry
     }
   }
   writeJsonFile(file, next)
@@ -23286,6 +23421,8 @@ export function toDataModel(state) {
         thinkingBreaker: true, syra: false, shortcut: false, deepconf: false,
         bridge: false, deepconfMode: 'online',
       },
+      // 推理生效取证：面板据此显示真实命中数，不再是"开了开关看不出区别"。
+      reasoningTelemetry: rt.reasoningTelemetry || null,
     },
     optIn: { p18: opt.p18 === true, p19: opt.p19 === true },
     // 授权状态：面板顶部与「模式」段直接展示，用户一眼能看出授权成功没有。

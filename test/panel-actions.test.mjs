@@ -56,3 +56,54 @@ test('3) 面板仍在预算内', () => {
   assert.equal(r.ok, true, `超预算: ${JSON.stringify(r)}`)
   assert.ok(r.nodes <= 120 && r.bytes <= 32768)
 })
+
+test('4) 推理生效取证：顶部指标随真实命中数变化（回归：开了开关看不出区别）', () => {
+  const withTelemetry = (tel) => ({
+    ...baseState,
+    runtime: {
+      ...baseState.runtime,
+      reasoningTelemetry: tel,
+    },
+  })
+  const metricsOf = (view) => {
+    const out = []
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) return n.forEach(walk)
+      if (n.type === 'metric') out.push(n)
+      Object.values(n).forEach(walk)
+    }
+    walk(view)
+    return out
+  }
+  // 没跑过 → warn「未触发」
+  const idle = metricsOf(buildView(withTelemetry(null), CAPS, 'purge')).find((m) => m.label === '推理生效')
+  assert.ok(idle, '顶部应有「推理生效」指标')
+  assert.equal(idle.tone, 'warn')
+  assert.match(idle.value, /未触发/)
+  // 有命中 → good + 次数
+  const live = metricsOf(buildView(withTelemetry({ requests: 9, breakerTrips: 1, autoLayerHits: 4, syraInjected: 2 }), CAPS, 'purge')).find((m) => m.label === '推理生效')
+  assert.equal(live.tone, 'good')
+  assert.match(live.value, /9 次/)
+})
+
+test('5) 生效取证写盘往返：collectState 能读到 index.js 落盘的命中数', async () => {
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'xi-tel-'))
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const S = await import('../lib/panel/state.mjs')
+    const tel = { requests: 7, autoLayerHits: 3, breakerTrips: 1, syraInjected: 2, lastDecision: 'short:12', lastBreakerMode: 'abort', lastAt: Date.now() }
+    S.writeRuntime({ reasoningTelemetry: tel })
+    const collected = await S.collectState({}, { home })
+    assert.equal(collected.runtime.reasoningTelemetry.requests, 7)
+    assert.equal(collected.runtime.reasoningTelemetry.syraInjected, 2)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prev
+    fs.rmSync(home, { recursive: true, force: true })
+  }
+})
