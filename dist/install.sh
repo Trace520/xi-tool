@@ -383,7 +383,6 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     "tools/export-report.mjs",
     "skills-public",
     "docs",
-    "assets",
     "lib/consent-cli.mjs",
     "DISCLAIMER.md",
     "DESIGN-CONSENT.md",
