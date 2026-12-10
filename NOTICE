@@ -1,0 +1,31 @@
+xi工具 (dsh-go-unrestricted)
+Copyright (c) 2026 YG
+
+本产品采用 GNU Affero General Public License v3.0（见 LICENSE）。
+以下第三方组件按各自许可使用，其版权声明与许可原文一并保留。
+
+────────────────────────────────────────────────────────────────────────
+1. dsh-purge / dsh-purge-community（MIT License）
+────────────────────────────────────────────────────────────────────────
+本项目的引擎层补丁表与部分实现（lib/purge/** 及相关补丁思路）源自
+dsh-purge 社区版（dsh-purge-community 1.7.26）。
+
+上游署名：Copyright (c) 2026 小杨
+上游仓库：https://github.com/kingcharleslzy-ai/dsh-purge
+（本项目早期文档曾记为 YuJunZhiXue/dsh-purge，现以实际底座仓库为准。）
+
+许可：MIT License，全文见 docs/third-party/DSH-PURGE-MIT-LICENSE.txt，
+该文本与上游 LICENSE 逐字节一致。MIT 许可要求保留版权声明与许可原文，
+因此随本产品一并分发。每条改动的来源与理由另记在 CHANGELOG.md 与源码注释中。
+
+────────────────────────────────────────────────────────────────────────
+2. DeepSeek Harness / DSH 宿主 API（使用，不改发）
+────────────────────────────────────────────────────────────────────────
+本插件通过公开注入接口（llm/stream、system-prompt/assemble 等）与宿主协作，
+不随包分发宿主代码。宿主自身许可由 DeepSeek Harness 提供。
+
+────────────────────────────────────────────────────────────────────────
+说明
+────────────────────────────────────────────────────────────────────────
+本 NOTICE 只陈述来源与许可事实，不改变 LICENSE 中 AGPL-3.0 的主体授权。
+对第三方组件的权利仍以其原始许可为准。

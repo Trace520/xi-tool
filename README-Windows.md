@@ -236,5 +236,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<解压目录>\package\inst
 
 ## 许可
 
-AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表与 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（上游项目作者）同源，按其 MIT 许可使用。
+AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表源自 [dsh-purge-community](https://github.com/kingcharleslzy-ai/dsh-purge)（Copyright © 2026 小杨），按其 MIT 许可使用——版权声明与许可全文见 [NOTICE](NOTICE) 与 [docs/third-party/DSH-PURGE-MIT-LICENSE.txt](docs/third-party/DSH-PURGE-MIT-LICENSE.txt)。
 

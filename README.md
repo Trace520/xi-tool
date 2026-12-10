@@ -380,5 +380,5 @@ bash tools/verify-hosts.sh    # 9 个宿主版本矩阵（可选，耗时较长�
 
 ## 许可
 
-AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表与 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge)（上游项目作者）同源，按其 MIT 许可使用；每条改动的来源与理由记在 [CHANGELOG](CHANGELOG.md) 与源码注释里。
+AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表与部分实现源自 [dsh-purge-community](https://github.com/kingcharleslzy-ai/dsh-purge)（Copyright © 2026 小杨），按其 MIT 许可使用——版权声明与许可全文见 [NOTICE](NOTICE) 与 [docs/third-party/DSH-PURGE-MIT-LICENSE.txt](docs/third-party/DSH-PURGE-MIT-LICENSE.txt)。每条改动的来源与理由记在 [CHANGELOG](CHANGELOG.md) 与源码注释里。
 
