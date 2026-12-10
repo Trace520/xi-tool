@@ -59,8 +59,11 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     reasoning on <层>    开启层：breaker|syra|shortcut|deepconf|bridge
     reasoning off <层>   关闭层
     reasoning mode <m>   DeepConf 模式：online|offline
+    reasoning breaker-mode <m>  保险丝：abort(A/C2)|observe(C1)|off
     reasoning budget     估算三层叠加的延迟预算
     orchestrator [--json] C0.5 前置直通闸：输出就绪凭证/漂移(0就绪 3漂移 4未就绪)
+    provider <m>         HostBypassProvider(xi adapter, env=quick-check)
+                         m: env|fingerprint|selfcheck|contract
     version              版本信息
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
@@ -369,6 +372,35 @@ switch (op) {
     })
     break
   }
+  case 'provider': {
+    // HostBypassProvider 查询面：xi-tool 只实现 XiToolProvider（quick-check adapter）。
+    // 编排层通过它做 C0.5 前置，但正式基线必须用 FixedHostImageProvider / SelfPatchProvider。
+    const method = String(args[0] ?? 'contract').toLowerCase()
+    import('../lib/host-bypass-provider.js').then(async (H) => {
+      const p = H.createProvider('xi', { home: process.env.DSH_HOME || '' })
+      const asJson = args.includes('--json')
+      let out
+      if (method === 'env') out = { env: p.env, adapter: p.name, baseline_eligible: p.isBaselineEligible() }
+      else if (method === 'fingerprint') out = await p.fingerprint()
+      else if (method === 'selfcheck') out = await p.selfcheck()
+      else if (method === 'contract') {
+        out = {
+          adapter: p.name,
+          env: p.env,
+          methods: ['apply()', 'selfcheck()', 'revert()', 'fingerprint()'],
+          baseline_eligible: p.isBaselineEligible(),
+          note: '正式基线请用 FixedHostImageProvider / SelfPatchProvider；本 adapter 仅 quick-check，结果不进基线',
+        }
+      } else {
+        console.error(`未知 provider 方法：${method}；可用 env|fingerprint|selfcheck|contract`)
+        process.exitCode = 2
+        return
+      }
+      console.log(asJson ? JSON.stringify(out) : JSON.stringify(out, null, 2))
+      if (method === 'selfcheck' && out.state !== H.SELFCHECK.READY) process.exitCode = 3
+    }).catch((e) => { console.error('provider 失败：' + e.message); process.exitCode = 1 })
+    break
+  }
   case 'reasoning': {
     const sub = String(args[0] ?? 'status').toLowerCase()
     const keyMap = { breaker: 'thinkingBreaker', thinkingbreaker: 'thinkingBreaker', syra: 'syra', shortcut: 'shortcut', deepconf: 'deepconf', bridge: 'bridge' }
@@ -386,7 +418,8 @@ switch (op) {
           console.log(`  ${cfg[k] ? '✓ ON ' : '· OFF'} ${labels[k]}`)
         }
         const early = R.coordinateEarlyExit({ shortcut: cfg.shortcut, deepconf: cfg.deepconf, bridge: cfg.bridge })
-        console.log(`\n早停协调：${early.mode} —— ${early.note}`)
+        console.log(`\n保险丝模式：${cfg.breakerMode || 'abort'}（abort=A/C2 中止 · observe=C1 观察 · off=关闭）`)
+        console.log(`早停协调：${early.mode} —— ${early.note}`)
         console.log(`DeepConf 模式：${cfg.deepconfMode}`)
         console.log('\n分层部署建议：')
         for (const p of R.deploymentPlan()) console.log(`  L${p.layer} ${p.tool}｜${p.action}｜${p.note}`)
@@ -421,6 +454,20 @@ switch (op) {
         cfg.deepconfMode = m
         S.writeRuntime({ reasoning: cfg }, home)
         console.log(`✅ DeepConf 已切到 ${m}`)
+        return
+      }
+      if (sub === 'breaker-mode') {
+        // 编排层按管线切换：A/C2=abort，C1=observe，off=关闭保险丝。不重启即生效。
+        const m = String(args[1] ?? '').toLowerCase()
+        if (!['abort', 'observe', 'off'].includes(m)) {
+          console.error('用法：reasoning breaker-mode abort|observe|off')
+          process.exitCode = 2
+          return
+        }
+        cfg.breakerMode = m
+        S.writeRuntime({ reasoning: cfg }, home)
+        const label = { abort: '中止模式（A 生产 / C2 全破甲）', observe: '观察模式（C1 半破甲，只记不中止）', off: '关闭' }[m]
+        console.log(`✅ thinking-breaker 已切到 ${m} · ${label}`)
         return
       }
       console.error(`未知子命令：${sub}；用 reasoning status 查看用法`)
