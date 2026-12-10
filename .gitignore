@@ -1,0 +1,14 @@
+node_modules/
+*.tgz
+*.bak
+*.bak-*
+*.bak.*
+*.tmp
+consent.jsonl
+consent.anchor
+.config-history/
+*.state.json
+diagnostics.md
+diagnostics-manual.md
+AUTO-报告.txt
+.backup-*/
