@@ -41,6 +41,7 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
 
   维护
     audit [--limit n]    最近动作记录
+    net-diag             网络诊断：deadline/backoff 参数自检（安卓断连/重连用）
     prompt-check         提示词层自检
     snapshot-list        列出宿主文件快照
     snapshot-restore <名> [--apply] 恢复快照（默认只预览）
@@ -119,6 +120,26 @@ switch (op) {
       console.log(`${r.ok ? '✅' : '❌'} ${r.reason}`)
       process.exitCode = r.ok ? 0 : 1
     }).catch((e) => { console.error('判定失败：' + e.message); process.exitCode = 1 })
+    break
+  }
+  case 'net-diag': {
+    // 把已有但没暴露的 deadline / backoff 能力做成自检面：
+    // 安卓断连方案里的「绝对 deadline」「指数退避 + 抖动」在这里可验证参数是否合理。
+    Promise.all([
+      import('../lib/deadline.js'),
+      import('../lib/backoff.js'),
+    ]).then(([D, B]) => {
+      const d = D.createDeadline({ ms: 1000, label: 'net-diag' })
+      const delays = [0, 1, 2, 3].map((i) => B.backoffDelay(i, { base: 200, max: 5000, jitter: 0 }))
+      console.log('deadline 自检：')
+      console.log(`  at=${new Date(d.at).toISOString()} remaining≈${d.remaining()}ms expired=${d.expired()}`)
+      console.log('backoff 退避序列（base=200 max=5000 jitter=0）：')
+      console.log(`  ${delays.join(' → ')} ms（指数翻倍，封顶 5000）`)
+      console.log(`  抖动样例：${B.backoffDelay(2, { base: 200, max: 5000, jitter: 0.25 })} ms`)
+      console.log(`  瞬态判定：ECONNRESET=${B.isTransient({ code: 'ECONNRESET' })} 400=${B.isTransient({ status: 400 })}`)
+      d.clear()
+      process.exitCode = 0
+    }).catch((e) => { console.error('net-diag 失败：' + e.message); process.exitCode = 1 })
     break
   }
   case 'safety-diag': {

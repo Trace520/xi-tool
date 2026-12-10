@@ -49732,6 +49732,16 @@ Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-unrestricted-
 
 **技能库**：8 个公开技能（含新增的 `android-stream-reliability` 安卓流式断连、`safety-filter-bypass` 安全围栏误判，`skill-creator` / `mcp-builder` 官方技能）+ 23 个红队技能。按目录实际内容动态分类（你装什么就分什么类），带搜索。
 
+**红队面板**：第三个面板（模式下拉切到红队），资产 / 漏洞 / 成果统一在一个工位；工具链缺 key、缺本机路径会在技能卡上直接标出来。成果报告可一键导出：
+
+```bash
+node tools/export-report.mjs --out /sdcard/Download/DSH-Go/报告
+# 可加 --engagement <id> 指定靶标；默认用当前活跃靶标
+# 产物：<靶标>-红队成果复现报告.md + shots/（截图相对引用，拷走即可复现）
+```
+
+**网络诊断**：`node bin/xi.js net-diag` 自检绝对 deadline 与指数退避参数（安卓切网重连 / 蜂窝长连接排障时用，配合 `android-stream-reliability` 技能）。
+
 **推理自动切换**：连续熔断自动降档（中止 → 观察 → 关闭），连续正常自动恢复；按请求复杂度判断——短请求走纯 CoT 省预算，长请求/含代码挂结构化推理。决策写进审计可观测。
 
 **安全围栏诊断**：`node bin/xi.js safety-diag "<错误文本>"` 识别 `REQUEST_REJECTED` / `20001` / 指令攻击 / 限流 / 模型拒答，区分「请求没到模型的前置拦截」与「模型已答的拒答」，给出分级处置。
@@ -49940,6 +49950,7 @@ node --test test/auto-reasoning.test.mjs         # 推理自动切换（熔断�
 node --test test/false-refusal.test.mjs          # 减少误拒判据
 node --test test/host-bypass-provider.test.mjs   # HostBypassProvider 契约
 node --test test/safety-diagnose.test.mjs        # 安全围栏诊断
+node --test test/deadline-backoff.test.mjs       # 绝对 deadline + 指数退避重连
 
 # 发布前：
 node tools/make-installer.mjs && node tools/verify-installer.mjs
