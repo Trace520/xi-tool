@@ -14,7 +14,7 @@ const baseState = {
   },
   consent: {}, engine: {}, selfcheck: {}, presets: {}, errors: [],
 }
-const CAPS = { components: ['stack', 'row', 'text', 'accordion', 'button', 'callout', 'kv', 'actions', 'metric', 'list', 'codeBlock'] }
+const CAPS = { components: ['stack', 'row', 'text', 'accordion', 'button', 'callout', 'kv', 'actions', 'metric', 'list', 'codeBlock', 'chart', 'divider'] }
 
 function actionGroups(view) {
   const groups = []
@@ -28,13 +28,16 @@ function actionGroups(view) {
   return groups
 }
 
-test('1) 推理融合 5 个层开关全部显示（回归：曾被 actionsNode 限 4 砍掉桥接）', () => {
-  const groups = actionGroups(buildView(baseState, CAPS, 'purge'))
-  const reasoning = groups.find((g) => g.some((x) => String(x).includes('thinking-breaker')))
-  assert.ok(reasoning, '应找到推理融合段按钮组')
-  assert.equal(reasoning.length, 5, '5 个层开关必须全显示')
-  for (const name of ['thinking-breaker', 'SyRA', 'Shortcut', 'DeepConf', '桥接']) {
-    assert.ok(reasoning.some((x) => String(x).includes(name)), `${name} 按钮不能消失`)
+test('1) 推理段只有一个中文总开关，不再堆英文层名（回归：别的用户看不懂 + 5 按钮被截断）', () => {
+  const view = buildView(baseState, CAPS, 'purge')
+  const groups = actionGroups(view)
+  const reasoning = groups.find((g) => g.some((x) => /自动推理/.test(String(x))))
+  assert.ok(reasoning, '应找到「自动推理」中文开关')
+  assert.equal(reasoning.length, 1, '推理段只留一个开关')
+  // 面板正文不能再出现英文层名
+  const txt = JSON.stringify(view)
+  for (const name of ['thinking-breaker', 'DeepConf', 'bridge', 'SyRA']) {
+    assert.ok(!txt.includes(name), `面板不该出现英文术语 ${name}（细项留给终端）`)
   }
 })
 
@@ -58,13 +61,6 @@ test('3) 面板仍在预算内', () => {
 })
 
 test('4) 推理生效取证：顶部指标随真实命中数变化（回归：开了开关看不出区别）', () => {
-  const withTelemetry = (tel) => ({
-    ...baseState,
-    runtime: {
-      ...baseState.runtime,
-      reasoningTelemetry: tel,
-    },
-  })
   const metricsOf = (view) => {
     const out = []
     const walk = (n) => {
@@ -76,16 +72,39 @@ test('4) 推理生效取证：顶部指标随真实命中数变化（回归：�
     walk(view)
     return out
   }
-  // 没跑过 → warn「未触发」
-  const idle = metricsOf(buildView(withTelemetry(null), CAPS, 'purge')).find((m) => m.label === '推理生效')
-  assert.ok(idle, '顶部应有「推理生效」指标')
+  // 没跑过 → warn「未用」
+  const idle = metricsOf(buildView(withTelemetry(null), CAPS, 'purge')).find((m) => m.label === '推理')
+  assert.ok(idle, '顶部应有「推理」指标')
   assert.equal(idle.tone, 'warn')
-  assert.match(idle.value, /未触发/)
+  assert.match(idle.value, /未用/)
   // 有命中 → good + 次数
-  const live = metricsOf(buildView(withTelemetry({ requests: 9, breakerTrips: 1, autoLayerHits: 4, syraInjected: 2 }), CAPS, 'purge')).find((m) => m.label === '推理生效')
+  const live = metricsOf(buildView(withTelemetry({ requests: 9, breakerTrips: 1, autoLayerHits: 4, syraInjected: 2 }), CAPS, 'purge')).find((m) => m.label === '推理')
   assert.equal(live.tone, 'good')
   assert.match(live.value, /9 次/)
 })
+
+test('4b) 新排版：健康度 donut 存在，且面板无截断省略号', () => {
+  const view = buildView(withTelemetry({ requests: 9, autoLayerHits: 4 }), CAPS, 'purge')
+  let hasChart = false
+  let ellipsis = 0
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(walk)
+    if (n.type === 'chart' && n.kind === 'donut') hasChart = true
+    for (const [k, v] of Object.entries(n)) {
+      if (typeof v === 'string' && v.includes('…')) ellipsis += 1
+      else if (typeof v === 'object') walk(v)
+    }
+  }
+  walk(view)
+  assert.ok(hasChart, '顶部应有健康度环形图')
+  assert.equal(ellipsis, 0, `面板不应有截断省略号，发现 ${ellipsis} 处`)
+})
+
+// withTelemetry 供 4/4b 复用
+function withTelemetry(tel) {
+  return { ...baseState, runtime: { ...baseState.runtime, reasoningTelemetry: tel } }
+}
 
 test('5) 生效取证写盘往返：collectState 能读到 index.js 落盘的命中数', async () => {
   const fs = await import('node:fs')
