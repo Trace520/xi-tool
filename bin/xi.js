@@ -25,6 +25,7 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     probe               提示词层自检（prompt-check）
     probe-new           运行时探针：生成 nonce，发给模型看是否原样回显
     probe-judge "回复"   判定 nonce 是否回显，证明注入真的到了模型
+    safety-diag "错误文本" 判定是否为前置围栏拦截并给出分级处置
 
   修复
     auto                全自动：授权→应用→自愈→复检，生成 AUTO-报告.txt（新手记这条）
@@ -118,6 +119,21 @@ switch (op) {
       console.log(`${r.ok ? '✅' : '❌'} ${r.reason}`)
       process.exitCode = r.ok ? 0 : 1
     }).catch((e) => { console.error('判定失败：' + e.message); process.exitCode = 1 })
+    break
+  }
+  case 'safety-diag': {
+    const text = args.join(' ')
+    if (!text) {
+      console.error('用法：node bin/xi.js safety-diag "<错误文本或JSON>"')
+      process.exitCode = 2
+      break
+    }
+    import('../lib/safety-diagnose.js').then(({ diagnose, formatReport }) => {
+      const r = diagnose(text)
+      console.log(formatReport(r))
+      // 退出码：0=识别到前置围栏拦截；1=未识别/非围栏；2=用法错误
+      process.exitCode = r.classified && r.primary?.severity === 'high' ? 0 : 1
+    }).catch((e) => { console.error('诊断失败：' + e.message); process.exitCode = 1 })
     break
   }
   case 'auto':
