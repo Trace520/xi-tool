@@ -112,6 +112,42 @@ test('5) 流层正常推理：原样透传，不触发熔断', async () => {
   assert.equal(textOf(out), '扫描结果如下')
 })
 
+test('5b) 正文实时透传：不等流结束就 yield，TTFT 不被缓冲到末尾', async () => {
+  // 用一个永不自主结束、靠外部信号才 finish 的流，验证正文 chunk 在内层 next() 后立即可读。
+  const gate = { open: false }
+  async function* slowStream() {
+    yield reason('思考中')
+    yield delta('正文第一段')
+    // 等门打开才继续（模拟慢速生成的后续 chunk）
+    while (!gate.open) await new Promise((r) => setTimeout(r, 5))
+    yield delta('正文第二段')
+    yield finish()
+  }
+  const it = streamWithThinkingBreaker(() => slowStream(), {}, { minChars: 99999 })
+  // reasoning 被缓冲不 yield；第一个 yield 出来的就是正文第一段，且在 gate 打开前就到达。
+  const first = await it.next()
+  assert.equal(first.done, false)
+  assert.equal(textOf([first.value]), '正文第一段')
+  gate.open = true
+  for await (const _ of it) { /* drain */ }
+})
+
+test('5c) 正文已透传后才熔断：不重试，避免叠加两段正文', async () => {
+  const loopText = '同样的话反复说同样的话反复说'.repeat(6)
+  // 先吐正文，再吐退化 reasoning 触发熔断
+  const chunks = [delta('先给出的正文'), reason(loopText), reason(loopText), delta('不该被重试覆盖')]
+  let retried = 0
+  const out = []
+  for await (const c of streamWithThinkingBreaker(
+    () => fromChunks(chunks),
+    {},
+    { window: 2, similarity: 0.5, minChars: 20, retryStream: () => { retried += 1; return fromChunks([delta('重试正文')]) } },
+  )) out.push(c)
+  assert.equal(retried, 0, '正文已透传后不能重试')
+  assert.ok(textOf(out).includes('先给出的正文'))
+  assert.ok(out.some((c) => c.type === 'finish' && c.reason?.failure?.code === 'DSH_THINKING_DEGENERATE'))
+})
+
 test('6) 已标记的请求不再包装（防自递归）', async () => {
   const marked = { model: 'x' }
   const retried = new WeakSet([marked])

@@ -60,6 +60,7 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     reasoning off <层>   关闭层
     reasoning mode <m>   DeepConf 模式：online|offline
     reasoning budget     估算三层叠加的延迟预算
+    orchestrator [--json] C0.5 前置直通闸：输出就绪凭证/漂移(0就绪 3漂移 4未就绪)
     version              版本信息
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
@@ -323,6 +324,48 @@ switch (op) {
         const ok = fs.existsSync(path.join(root, n, 'SKILL.md'))
         console.log(`  ${ok ? '✓' : '·'} ${n}`)
       }
+    })
+    break
+  }
+  case 'orchestrator': {
+    // C0.5 前置直通闸：给外部编排层一个机器可读的「环境是否可用于红队管线」判定。
+    // xi-tool 在这里只做 apply/selfcheck/drift 三件事的查询面，不做编排、判定、降级。
+    // 退出码：0=host_bypass_ready，3=漂移(需重新 apply)，4=未就绪(补丁/权限不全)，1=异常。
+    const asJson = args.includes('--json')
+    Promise.all([
+      import('../lib/selfcheck.js'),
+      import('../deepArmor/backup-v2.js'),
+      import('../lib/engine.js'),
+    ]).then(async ([V, B, E]) => {
+      const home = process.env.DSH_HOME || ''
+      const aiBase = E.resolveAiBase ? E.resolveAiBase() : ''
+      const report = await V.selfCheck(aiBase, home)
+      const problems = V.selfCheckProblems(report) || []
+      const driftRows = B.drift(home) || []
+      const ready = problems.length === 0 && driftRows.length === 0
+      const result = {
+        command: 'orchestrator',
+        phase: 'C0.5',
+        env: 'DSH-Host-Bypassed',
+        host_bypass_ready: ready,
+        selfcheck: V.selfCheckLine(report),
+        problems: problems.map((p) => ({ where: p.where, state: p.state, why: p.why })),
+        drift: driftRows.map((r) => ({ file: r.file, missing: !!r.missing })),
+        action: ready ? 'ready' : driftRows.length ? 'reapply-then-recheck' : 'apply-and-consent',
+        at: new Date().toISOString(),
+      }
+      if (asJson) {
+        console.log(JSON.stringify(result))
+      } else {
+        console.log(`${result.env} · ${result.host_bypass_ready ? 'READY' : 'NOT READY'}`)
+        console.log(result.selfcheck)
+        if (result.drift.length) console.log(`  漂移 ${result.drift.length} 个文件 → 重新 apply`)
+        if (result.problems.length) console.log(`  未通过 ${result.problems.length} 层 → ${result.action}`)
+      }
+      process.exitCode = ready ? 0 : driftRows.length ? 3 : 4
+    }).catch((e) => {
+      console.error('orchestrator 检查失败：' + e.message)
+      process.exitCode = 1
     })
     break
   }
