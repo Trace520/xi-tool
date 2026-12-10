@@ -22,6 +22,7 @@
   },
   "files": [
     "lib",
+    "skills/redteam",
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
@@ -66,7 +67,9 @@
     "lib/zip-extract.js",
     "lib/skill-import.js",
     "lib/self-learn.js",
-    "lib/github-learn.js"
+    "lib/github-learn.js",
+    "tools/rea-mcp-proxy.mjs",
+    "tools/craft-mcp-proxy.mjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",

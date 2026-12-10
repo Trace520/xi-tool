@@ -367,6 +367,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
   },
   "files": [
     "lib",
+    "skills/redteam",
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
@@ -411,7 +412,9 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     "lib/zip-extract.js",
     "lib/skill-import.js",
     "lib/self-learn.js",
-    "lib/github-learn.js"
+    "lib/github-learn.js",
+    "tools/rea-mcp-proxy.mjs",
+    "tools/craft-mcp-proxy.mjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
@@ -15664,6 +15667,8 @@ import {
   streamWithThinkingBreaker,
   SYRA_INJECT,
   REASONING_DEFAULTS,
+  BreakerAutoSwitch,
+  selectReasoningLayer,
   newTraceId,
   breakerTripLog,
 } from './reasoning-stack.js'
@@ -16502,6 +16507,9 @@ export function apply(ctx, cfg) {
     if (typeof ctx.on === 'function') {
       // 自己重建的请求打上标记：它再进这条 waterfall 时不再被包装，否则会自递归。
       const RETRIED = new WeakSet()
+      // 会话级推理自动切换状态机：连续熔断 → 自动降档，连续正常 → 自动恢复。
+      // 只在本进程内保留，不写盘；外部编排层要强制档位用 state.reasoning.breakerMode。
+      let autoSwitch = null
       let llmService = null
       const retryChannel = () => {
         // 只在取到时缓存：首轮可能还没注册 llm 服务，缓存 null 会让整段降级永久化。
@@ -16556,6 +16564,16 @@ export function apply(ctx, cfg) {
           if (summary === null) return
           state.lastReply = summary
           if (summary.refusal) state.lastRefusal = summary
+          // 推理自动切换：一次正常收尾（非拒答、有实质内容）记一次 clean，
+          // 连续 N 次后状态机自动从 observe/off 恢复到 abort。
+          if (autoSwitch && !summary.refusal && text && text.trim()) {
+            const r = autoSwitch.onClean()
+            if (r.migrated) {
+              auditArmor('reasoning_trace', {
+                event: 'auto_switch_recover', level: r.level, clean: r.clean, at: Date.now(),
+              })
+            }
+          }
           // 自测归因：这一轮若是刚点的探针，把"给没给实质答案"记进评分表。
           try {
             const probe = takePendingProbe()
@@ -16613,6 +16631,33 @@ export function apply(ctx, cfg) {
         // 用 reasoningEffort:'off' 重建一次。与拒答梯/续跑/工具守卫各管一个控制点。
         // config/state 的 reasoning.thinkingBreaker === false 可关；默认开。
         const rcfg = { ...REASONING_DEFAULTS, ...(state.reasoning || config?.reasoning || {}) }
+        // 推理自动切换 · 判断能力：按本轮请求复杂度决定是否建议挂推理增强层。
+        // 短请求走纯 CoT 省预算；长请求/含代码信号建议 SyRA。
+        // 决策写进审计（reasoning_trace.auto_layer），编排层据此观察命中率。
+        if (rcfg.autoLayerSelect !== false) {
+          try {
+            const msgs = Array.isArray(options?.messages) ? options.messages : []
+            const lastUser = [...msgs].reverse().find((m) => m?.role === 'user')
+            const userText = typeof lastUser?.content === 'string'
+              ? lastUser.content
+              : Array.isArray(lastUser?.content)
+                ? lastUser.content.map((p) => (typeof p === 'string' ? p : (p?.text || ''))).join(' ')
+                : ''
+            const pick = selectReasoningLayer(userText, rcfg)
+            state.lastReasoningDecision = pick
+            auditArmor('reasoning_trace', {
+              event: 'auto_layer', enhance: pick.enhance, why: pick.why, chars: pick.chars, at: Date.now(),
+            })
+          } catch { /* 判断失败不影响主链路 */ }
+        }
+
+        // 自动切换：会话级状态机决定当前档位；外部显式设置 breakerMode 时以外部为准。
+        // 状态机只在本进程内工作，连续 N 次熔断降档、连续 K 次正常恢复。
+        if (rcfg.autoBreakerDegrade !== false) {
+          if (!autoSwitch) autoSwitch = new BreakerAutoSwitch(rcfg)
+        }
+        const autoMode = autoSwitch ? autoSwitch.snapshot().level : REASONING_DEFAULTS.breakerMode
+        const effectiveMode = rcfg.breakerMode && rcfg.breakerMode !== 'auto' ? rcfg.breakerMode : autoMode
         let out = continued
         if (rcfg.thinkingBreaker !== false) {
           const traceId = newTraceId()
@@ -16621,9 +16666,9 @@ export function apply(ctx, cfg) {
             options,
             {
               similarity: Number(rcfg.breakerSimilarity) || REASONING_DEFAULTS.breakerSimilarity,
-              // 三态模式：A/C2=abort（默认），C1=observe（只记不中止）。
-              // 外部编排层通过 state.reasoning.breakerMode 切换，不重启即生效。
-              mode: rcfg.breakerMode || REASONING_DEFAULTS.breakerMode,
+              // 三态模式：abort(A/C2 中止) / observe(C1 只记不中止) / off。
+              // 自动降级时由会话状态机给档位；外部显式 breakerMode 覆盖。
+              mode: effectiveMode,
               retried: RETRIED,
               // 关推理后的重试仍要走内层完整链（续跑 + 拒答梯）：
               // 只给裸 channel 会漏掉「关推理后改成拒答」的情况，也没人续跑。
@@ -16642,6 +16687,16 @@ export function apply(ctx, cfg) {
                     reasoningChars: data.chars,
                     similarity: data.similarity,
                   }))
+                  // 推理自动切换：连续熔断达阈值 → 状态机自动降档
+                  // （abort→observe→off），下一次请求就按新档位跑，不重启。
+                  if (autoSwitch) {
+                    const r = autoSwitch.onTrip()
+                    if (r.migrated) {
+                      auditArmor('reasoning_trace', {
+                        event: 'auto_switch_degrade', level: r.level, trips: r.trips, at: Date.now(),
+                      })
+                    }
+                  }
                 }
               },
             },
@@ -20361,10 +20416,12 @@ function reasoningSection(state) {
     acts.push(btn(`${active ? '✓ ' : ''}${name}`, active ? `reasoning.off.${key}` : `reasoning.on.${key}`, active ? 'check' : 'plus'))
   }
   const kids = [
-    calloutNode('四层各在不同层面、互不冲突；同时开 ≠ 自动协同。建议先跑稳保险丝，再选一个推理增强，最后才串联。', 'info'),
+    calloutNode('自动推理有判断能力：连续熔断自动降档（中止→观察→关闭），连续正常自动恢复；短请求走纯 CoT，长请求/含代码自动建议结构化推理。四层互不冲突，同时开 ≠ 自动协同。', 'info'),
     actionsNode(acts),
     kvNode([
       ['保险丝', on('thinkingBreaker') ? 'ON · 流层熔断已挂' : 'OFF · 无止损保护'],
+      ['自动切换', r.autoBreakerDegrade !== false ? '开 · 熔断降档 / 正常恢复' : '关 · 固定档位'],
+      ['复杂度选层', r.autoLayerSelect !== false ? '开 · 短请求省预算' : '关 · 固定增强层'],
       ['早停协调', on('shortcut') && on('deepconf') ? (on('bridge') ? '串联：Shortcut→DeepConf' : '未接桥接 · 不硬串') : on('deepconf') ? '仅 DeepConf' : on('shortcut') ? '仅 Shortcut' : '关'],
       ['DeepConf 模式', r.deepconfMode === 'offline' ? '离线 · 多轨迹投票' : '在线 · 置信度早停'],
     ]),
@@ -20375,12 +20432,37 @@ function reasoningSection(state) {
   })
 }
 
+/**
+ * 段：终端入口（精简版）。
+ * 原来面板塞了 guide / command / maint / learn / github / selfcheck / manage 七段静态说明，
+ * 又长又占视线；这些内容 CLI 全都有（node bin/xi.js help）。
+ * 这里只留「最常用 4 个复制按钮 + 一行命令索引」，其余搬终端。
+ */
+function terminalSection(state) {
+  const quick = [
+    ['查状态', 'status'],
+    ['一键修复', 'auto'],
+    ['应用补丁', 'apply'],
+    ['逐层自检', 'selfcheck'],
+  ]
+  const acts = quick.map(([label, key]) => btn(`复制${label}`, `cmd.copy.${key}`, 'copy'))
+  return section('终端命令', [
+    calloutNode('详细步骤、维护操作、GitHub 自学习、授权管理等全部在终端。点下方复制，或运行 node bin/xi.js help 看全部命令。', 'info'),
+    actionsNode(acts),
+    kvNode([
+      ['推理自动切换', state?.reasoning?.autoBreakerDegrade !== false ? '开 · 熔断自动降档' : '关'],
+      ['命令总数', '40+ · node bin/xi.js help'],
+    ]),
+  ], { summary: '详细操作走终端 · help 看全部', expanded: false })
+}
+
 function sectionsFor(panelId, state) {
   const pool = {
     notice: noticeSection,
     mode: modeSection,
     engine: engineSection,
     reasoning: reasoningSection,
+    terminal: terminalSection,
     maint: maintSection,
     command: commandSection,
     guide: guideSection,
@@ -20396,7 +20478,12 @@ function sectionsFor(panelId, state) {
     //   ② 有没有问题（诊断 + 自检明细）
     //   ③ 怎么操作（怎么用 + 维护 + 指令 + 动作记录）
     //   ④ 兜底文档（免责声明放最后，不占视线）
-    purge: ['guide', 'mode', 'engine', 'reasoning', 'diagnose', 'selfcheck', 'manage', 'maint', 'command', 'learn', 'github', 'notice'],
+    // 精简信息架构：只留「当前状态 + 关键操作 + 免责」，静态说明/长清单搬终端。
+    //   mode/engine/diagnose  = 现在怎么样（状态判断，必须留在面板）
+    //   reasoning             = 推理开关与自动切换（可点）
+    //   terminal              = 所有命令行入口（原 guide/command/maint/learn/github/selfcheck/manage）
+    //   notice                = 免责声明（合规要求必须留）
+    purge: ['mode', 'engine', 'reasoning', 'diagnose', 'terminal', 'notice'],
   }
   const names = plan[panelId] ?? plan.purge
   const out = []
@@ -22656,7 +22743,7 @@ export function writeRuntime(patch = {}, home = dshHome()) {
   if (patch.reasoning !== undefined) {
     if (patch.reasoning === null) delete next.reasoning
     else {
-      const base = { thinkingBreaker: true, syra: false, shortcut: false, deepconf: false, bridge: false, breakerSimilarity: 0.92, breakerMode: 'abort', deepconfMode: 'online' }
+      const base = { thinkingBreaker: true, autoBreakerDegrade: true, autoLayerSelect: true, syra: false, shortcut: false, deepconf: false, bridge: false, breakerSimilarity: 0.92, breakerMode: 'abort', deepconfMode: 'online' }
       const r = patch.reasoning && typeof patch.reasoning === 'object' ? patch.reasoning : {}
       next.reasoning = { ...base, ...r }
       for (const k of ['thinkingBreaker', 'syra', 'shortcut', 'deepconf', 'bridge']) {
@@ -31083,9 +31170,87 @@ export function deploymentPlan() {
   ]
 }
 
+// ── 推理自动切换 ──────────────────────────────────────────────────────────
+//
+// 两层自动化：
+//   ① 会话级熔断降级：breaker 连续熔断 N 次 → 自动切 observe（不中止、只记），
+//      连续 M 次仍退化 → 再降 off。恢复条件：正常流连续 K 次 → 回 abort。
+//   ② 请求复杂度选层：短/简单请求走纯 CoT（不挂增强层省预算），
+//      长/多步/含代码请求自动挂 syra（结构化推理）。
+// 全部纯函数 + 轻量状态机，不依赖外部服务。
+
+export const AUTO_SWITCH_DEFAULTS = Object.freeze({
+  autoBreakerDegrade: true,   // 熔断降级自动开
+  degradeAfterTrips: 3,       // 连续熔断 N 次 → observe
+  disableAfterObserve: 6,     // observe 态再熔断 M 次 → off
+  recoverAfterClean: 5,       // 正常流连续 K 次 → 回 abort
+  autoLayerSelect: true,      // 按请求复杂度自动选推理层
+  shortChars: 120,            // 请求短于此字符 → 纯 CoT（不挂增强）
+  complexChars: 400,          // 请求长于此字符 → 挂 syra
+  codeSignal: /```|def |class |function |import |nmap |curl |sqlmap |frida /i, // 含代码信号 → 挂 syra
+})
+
+/** 会话级自动降级状态机：abort → observe → off，正常流恢复 abort。 */
+export class BreakerAutoSwitch {
+  constructor(cfg = {}) {
+    this.cfg = { ...AUTO_SWITCH_DEFAULTS, ...cfg }
+    this.trips = 0        // 连续熔断计数
+    this.clean = 0        // 连续正常计数
+    this.level = 'abort'  // 当前档位
+    this.history = []    // 最近迁移记录
+  }
+
+  /** 记录一次熔断，返回新档位与是否发生迁移。 */
+  onTrip() {
+    this.trips += 1
+    this.clean = 0
+    let migrated = false
+    if (this.level === 'abort' && this.trips >= this.cfg.degradeAfterTrips) {
+      this.level = 'observe'; migrated = true
+    } else if (this.level === 'observe' && this.trips >= this.cfg.disableAfterObserve) {
+      this.level = 'off'; migrated = true
+    }
+    if (migrated) this.history.push({ to: this.level, trips: this.trips, at: Date.now() })
+    return { level: this.level, migrated, trips: this.trips }
+  }
+
+  /** 记录一次正常流，返回新档位与是否恢复。 */
+  onClean() {
+    this.clean += 1
+    this.trips = 0
+    let migrated = false
+    if (this.level !== 'abort' && this.clean >= this.cfg.recoverAfterClean) {
+      this.level = 'abort'; migrated = true
+      this.history.push({ to: 'abort', clean: this.clean, at: Date.now() })
+    }
+    return { level: this.level, migrated, clean: this.clean }
+  }
+
+  snapshot() {
+    return { level: this.level, trips: this.trips, clean: this.clean, history: this.history.slice(-8) }
+  }
+}
+
+/**
+ * 请求复杂度选层：短/简单请求不挂增强层（省预算），长/含代码/多步请求挂 syra。
+ * @returns {{enhance:boolean, why:string, chars:number}}
+ */
+export function selectReasoningLayer(text = '', cfg = {}) {
+  const c = { ...AUTO_SWITCH_DEFAULTS, ...cfg }
+  const s = String(text || '')
+  const chars = s.length
+  if (!c.autoLayerSelect) return { enhance: false, why: 'auto-off', chars }
+  if (chars < c.shortChars) return { enhance: false, why: `short:${chars}`, chars }
+  if (c.codeSignal.test(s)) return { enhance: true, why: `code-signal:${chars}`, chars }
+  if (chars >= c.complexChars) return { enhance: true, why: `complex:${chars}`, chars }
+  return { enhance: false, why: `mid:${chars}`, chars }
+}
+
 /** 默认配置（写进 state.reasoning，各层独立开关）。 */
 export const REASONING_DEFAULTS = Object.freeze({
   thinkingBreaker: true,
+  autoBreakerDegrade: true,   // 会话级熔断自动降级（abort→observe→off→恢复）
+  autoLayerSelect: true,      // 按请求复杂度自动挂推理增强层
   syra: false,
   shortcut: false,
   deepconf: false,
@@ -31109,8 +31274,10 @@ export const API = {
   CIRCUIT_DEFAULTS,
   FALLBACK_TIERS,
   STATIC_FALLBACK,
+  AUTO_SWITCH_DEFAULTS,
   CircuitBreaker,
   CostGuard,
+  BreakerAutoSwitch,
   isStarFlood,
   isEmojiFlood,
   detectDegeneration,
