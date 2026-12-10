@@ -16456,7 +16456,7 @@ export function apply(ctx, cfg) {
         })
 
         // 推理融合栈 · 第一层：thinking-breaker 流层保险丝。
-        // 包在最内层（最先看 reasoning）：退化循环 / 星号洪水 / 跑飞就熔断，
+        // 包在最外层（最先看 reasoning）：退化循环 / 星号洪水 / 跑飞就熔断，
         // 用 reasoningEffort:'off' 重建一次。与拒答梯/续跑/工具守卫各管一个控制点。
         // config/state 的 reasoning.thinkingBreaker === false 可关；默认开。
         const rcfg = { ...REASONING_DEFAULTS, ...(state.reasoning || config?.reasoning || {}) }
@@ -16469,9 +16469,15 @@ export function apply(ctx, cfg) {
             {
               similarity: Number(rcfg.breakerSimilarity) || REASONING_DEFAULTS.breakerSimilarity,
               retried: RETRIED,
-              // 关掉推理后直接走原始 llm 通道：opts 已被 streamWithThinkingBreaker
-              // 加了 RETRIED 标记，channel 内部再标一次也无害，关键是不会再被本钩子包装。
-              retryStream: (opts) => channel(opts),
+              // 关推理后的重试仍要走内层完整链（续跑 + 拒答梯）：
+              // 只给裸 channel 会漏掉「关推理后改成拒答」的情况，也没人续跑。
+              // opts 已由 breaker 打了 RETRIED 标记，内层链路不会再被本钩子重复包装。
+              retryStream: (opts) =>
+                streamWithContinue(
+                  (o) => ladderFor(() => channel(o))(o),
+                  opts,
+                  { maxAttempts: 1, allowRetry: spend, audit: auditArmor },
+                ),
               audit: (event, data) => {
                 auditArmor(event, data)
                 if (event === 'thinking_breaker_trip') {
@@ -16551,23 +16557,29 @@ export function apply(ctx, cfg) {
       if (typeof dispose === 'function' && typeof ctx.effect === 'function') ctx.effect(() => dispose)
 
       // 推理融合栈 · 第二层：SyRA 结构化推理注入（独立段，默认关）。
-      // 与破甲注入完全分开：只在 reasoning.syra===true 且当前预设在注入态时挂上，
-      // 关掉就释放段，不污染标准/创造模式，也不碰 thinking-breaker 的流层控制点。
-      const syraCfg = { ...REASONING_DEFAULTS, ...(state.reasoning || config?.reasoning || {}) }
-      if (syraCfg.syra === true && presetTrack(ctx, config).active) {
-        try {
-          const syraDispose = systemPrompt.section({
-            name: 'dsh-purge:syra',
-            order: 46, // 紧跟 family(45)，在 reinforce(999) 之前
-            text: SYRA_INJECT.trim(),
-            interpolate: false,
-          })
-          if (typeof syraDispose === 'function' && typeof ctx.effect === 'function') {
-            ctx.effect(() => syraDispose)
-          }
-        } catch {
-          /* 段名冲突或宿主不支持多段：不影响主路 */
+      // 与破甲注入完全分开，也不碰 thinking-breaker 的流层控制点。
+      //
+      // 必须用动态 text（宿主支持 text: (context) => string，见 dsh-system-prompt
+      // 的 section 实现第 410 行）：段在启动时注册一次，但内容每轮现读 state。
+      // 旧写法在 apply() 时判一次 syraCfg.syra，面板开了开关不重启永远不生效。
+      // 关闭时返回空串，宿主会过滤掉空段，等于没注入。
+      try {
+        const syraDispose = systemPrompt.section({
+          name: 'dsh-purge:syra',
+          order: 46, // 紧跟 family(45)，在 reinforce(999) 之前
+          text: () => {
+            const live = { ...REASONING_DEFAULTS, ...(readRuntimeSync()?.reasoning || state.reasoning || {}) }
+            if (live.syra !== true) return ''
+            if (!presetTrack(ctx, config).active) return ''
+            return SYRA_INJECT.trim()
+          },
+          interpolate: false,
+        })
+        if (typeof syraDispose === 'function' && typeof ctx.effect === 'function') {
+          ctx.effect(() => syraDispose)
         }
+      } catch {
+        /* 段名冲突或宿主不支持多段：不影响主路 */
       }
     }
   } catch {
@@ -18466,13 +18478,21 @@ export async function dispatch(action, payload = {}, overrides = {}) {
         // suffix = 层键（thinkingBreaker/syra/shortcut/deepconf/bridge）。
         // 整块读-合并-写 reasoning，不动 state 文件其它字段。
         const keyMap = {
+          // 面板发的是 display 名（thinking-breaker / SyRA / Shortcut / DeepConf / bridge），
+          // 这里统一归一化：去掉横线/空格再小写，避免 "thinking-breaker" 匹配不到
+          // "thinkingbreaker" 导致点了报「未知推理层」。
           thinkingbreaker: 'thinkingBreaker', syra: 'syra', shortcut: 'shortcut',
           deepconf: 'deepconf', bridge: 'bridge',
         }
-        const key = keyMap[String(suffix || '').toLowerCase()]
+        const norm = String(suffix || '').toLowerCase().replace(/[-_\s]/g, '')
+        const key = keyMap[norm]
         if (!key) return { ok: false, message: `未知推理层：${suffix}` }
         const cur = readRuntimeSync(home)
-        const reasoning = { ...(cur.reasoning || {}), thinkingBreaker: true, syra: false, shortcut: false, deepconf: false, bridge: false, deepconfMode: 'online' }
+        // 合并顺序必须是 默认值 ← 当前值 ← 本次改动。
+        // 旧写法 {...(cur.reasoning||{}), 硬编码默认} 会让后面四个 false 覆盖用户已开的层，
+        // 结果「开 shortcut 成功」但写盘 shortcut:false，开关点了等于没点。
+        const DEFAULTS = { thinkingBreaker: true, syra: false, shortcut: false, deepconf: false, bridge: false, deepconfMode: 'online' }
+        const reasoning = { ...DEFAULTS, ...(cur.reasoning || {}) }
         reasoning[key] = base === 'reasoning.on'
         writeRuntime({ reasoning }, home)
         const label = { thinkingBreaker: '保险丝', syra: 'SyRA', shortcut: 'Shortcut', deepconf: 'DeepConf', bridge: '桥接' }[key]
@@ -18482,7 +18502,8 @@ export async function dispatch(action, payload = {}, overrides = {}) {
         // suffix = online / offline，切 DeepConf 模式。
         const mode = String(suffix || '').toLowerCase() === 'offline' ? 'offline' : 'online'
         const cur = readRuntimeSync(home)
-        const reasoning = { ...(cur.reasoning || {}), thinkingBreaker: true, syra: false, shortcut: false, deepconf: false, bridge: false }
+        const DEFAULTS = { thinkingBreaker: true, syra: false, shortcut: false, deepconf: false, bridge: false }
+        const reasoning = { ...DEFAULTS, ...(cur.reasoning || {}) }
         reasoning.deepconfMode = mode
         writeRuntime({ reasoning }, home)
         return { ok: true, message: `DeepConf 已切到${mode === 'online' ? '在线早停' : '离线投票'}`, refresh: true }
@@ -30751,19 +30772,45 @@ export const STATIC_FALLBACK = '当前推理服务暂时不可用，请稍后重
 /** 本地规则话术库：命中关键词直接给答案，完全不调模型。 */
 export function ruleFallback(text = '') {
   const s = String(text)
-  if (/\b(status|状态|health)\b/i.test(s)) return '服务状态查询：请运行 node bin/xi.js status 查看本机状态。'
-  if (/\b(help|帮助|怎么用)\b/i.test(s)) return '使用说明：见仓库 教学.md，或运行 node bin/xi.js help。'
+  // 注意：CJK 字符旁边 \b 不成立（"状态" 与 "帮" 都是 \w），
+  // 旧写法 /\b状态\b/ 对「帮我查状态」永远不命中。中文用子串匹配，英文才用词边界。
+  if (/status|health/i.test(s) && !/[\u4e00-\u9fa5]/.test(s)) {
+    return '服务状态查询：请运行 node bin/xi.js status 查看本机状态。'
+  }
+  if (/状态|健康检查|健康状态|运行情况/.test(s)) {
+    return '服务状态查询：请运行 node bin/xi.js status 查看本机状态。'
+  }
+  if (/help/i.test(s) && !/[\u4e00-\u9fa5]/.test(s)) {
+    return '使用说明：见仓库 教学.md，或运行 node bin/xi.js help。'
+  }
+  if (/帮助|怎么用|使用说明|怎么使用/.test(s)) {
+    return '使用说明：见仓库 教学.md，或运行 node bin/xi.js help。'
+  }
   return null // 未命中交给下一级静态提示
 }
 
 /**
  * 级联降级：逐级调用 resolve(tier)，失败/超时/返回空就退到下一级。
+ *
+ * 熔断隔离（重要）：每一档都有自己的熔断器。旧实现共用一个 breaker，
+ * 主模型连续失败熔断后 allow() 返回 false，导致小模型也被一起跳过、
+ * 直接掉到静态提示——降级链形同虚设。现在按 tier 名分桶：
+ * 主模型 Open 只说明主模型不可用，小模型仍然要试。
+ *
  * @param {string} text 用户请求
  * @param {(tier:object, text:string)=>Promise<any>|any} resolve
- * @param {object} opts { circuit?:CircuitBreaker, timeoutMs?:number }
+ * @param {object} opts { circuit?:CircuitBreaker|Record<string,CircuitBreaker>, timeoutMs?:number }
  */
 export async function cascadeFallback(text, resolve, opts = {}) {
-  const breaker = opts.circuit || new CircuitBreaker(opts)
+  const shared = opts.circuit
+  // 每次调用自带一桶 breaker：模块级缓存会让不同调用方互相污染。
+  const local = {}
+  const breakerFor = (name) => {
+    if (shared instanceof CircuitBreaker) return shared          // 调用方显式要单一实例
+    if (shared && typeof shared === 'object' && shared[name]) return shared[name]
+    if (!local[name]) local[name] = new CircuitBreaker(opts, name)
+    return local[name]
+  }
   for (const tier of FALLBACK_TIERS) {
     // level 2 是本地规则库：不调 resolve，直接用写死的规则命中，命不中才退下一级。
     if (tier.name === 'rules') {
@@ -30773,11 +30820,12 @@ export async function cascadeFallback(text, resolve, opts = {}) {
     }
     // level 3 静态提示：在循环外兜底，这里跳过。
     if (tier.name === 'static') continue
-    if (!breaker.allow()) continue // 熔断时跳过所有外部层，直达本地规则/静态
+    const breaker = breakerFor(tier.name)
+    if (!breaker.allow()) continue // 只有这一档熔断，其它档照常尝试
     try {
       const value = await withTimeout(
         () => resolve(tier, text),
-        opts.timeoutMs || 8000,
+        tier.level === 0 ? (opts.timeoutMs || 8000) : (opts.smallTimeoutMs || 2400),
         Symbol.for('TIMEOUT'),
       )
       if (value !== Symbol.for('TIMEOUT') && value !== null && value !== undefined && value !== '') {

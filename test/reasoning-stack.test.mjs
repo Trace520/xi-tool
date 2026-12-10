@@ -380,6 +380,31 @@ test('26) ruleFallback / semanticCacheHit：本地规则与语义缓存不调模
   assert.equal(semanticCacheHit(cache, '完全不相干的问法'), null)
 })
 
+test('26b) ruleFallback 中文必须命中（\\b 在 CJK 旁不成立，旧实现全失效）', () => {
+  // 回归：旧写法 /\b(status|状态|health)\b/ 对「帮我查状态」返回 null，L2 规则库等于没有。
+  assert.ok(ruleFallback('帮我查状态'), '「帮我查状态」应命中')
+  assert.ok(ruleFallback('查看健康检查'), '「查看健康检查」应命中')
+  assert.ok(ruleFallback('请帮助我'), '「请帮助我」应命中')
+  assert.ok(ruleFallback('status'), '纯英文 status 应命中')
+  assert.equal(ruleFallback('今天天气怎么样'), null, '无关请求不该命中')
+})
+
+test('26c) 熔断隔离：主模型熔断不能连带跳过小模型', async () => {
+  // 回归：旧实现共用一个 breaker，主模型 Open 后整条降级链被跳过直达静态提示。
+  const primary = new CircuitBreaker({ failureRate: 0.5, window: 2 }, 'primary')
+  primary.record(false); primary.record(false)
+  assert.equal(primary.allow(), false, '主模型应已熔断')
+  const tried = []
+  const out = await cascadeFallback('普通请求', async (tier) => {
+    tried.push(tier.name)
+    return tier.name === 'small-model' ? '小模型答' : null
+  }, { circuit: { primary } })
+  assert.equal(out.tier, 'small-model', '主模型熔断后应降级到小模型，而不是直达静态提示')
+  assert.equal(out.value, '小模型答')
+  assert.ok(!tried.includes('primary'), '已熔断的主模型不应再被调用')
+  assert.ok(tried.includes('small-model'), '小模型必须被尝试')
+})
+
 test('27) CostGuard：成本/steps/retries 超限 HALT', () => {
   const g = new CostGuard({ maxCost: 0.5, maxSteps: 3, maxRetries: 1 })
   assert.equal(g.charge({ cost: 0.2 }).ok, true)
@@ -389,4 +414,50 @@ test('27) CostGuard：成本/steps/retries 超限 HALT', () => {
   assert.equal(over.reason, 'max_cost_usd')
   assert.equal(g.halted, true)
   assert.equal(g.charge({ cost: 0.01 }).ok, false) //  halt 后一律拒绝
+})
+
+// ── 面板 action 契约 ─────────────────────────────────────────────────────
+test('28) 面板 action 归一化：thinking-breaker / SyRA 等 display 名都能映射到开关', async () => {
+  const { ACTION_IDS } = await import('../lib/panel/actions.mjs')
+  const keyMap = { thinkingbreaker: 'thinkingBreaker', syra: 'syra', shortcut: 'shortcut', deepconf: 'deepconf', bridge: 'bridge' }
+  function split(raw) {
+    if (ACTION_IDS.includes(raw)) return { base: raw, suffix: '' }
+    for (const b of ACTION_IDS) if (raw.startsWith(`${b}.`)) return { base: b, suffix: raw.slice(b.length + 1) }
+    return { base: raw, suffix: '' }
+  }
+  // 面板发出的正是这些显示名（build.mjs reasoningSection 的 key）
+  for (const display of ['thinking-breaker', 'SyRA', 'Shortcut', 'DeepConf', 'bridge']) {
+    const { base, suffix } = split(`reasoning.on.${display}`)
+    assert.equal(base, 'reasoning.on', `${display} 应解析到 reasoning.on`)
+    const norm = String(suffix).toLowerCase().replace(/[-_\s]/g, '')
+    assert.ok(keyMap[norm], `${display} → 归一化 ${norm} 必须命中 keyMap`)
+  }
+})
+
+test('29) 面板开关写盘回归：开一个层不能被默认值覆盖、不能抹掉其它层', async () => {
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'xi-sw-'))
+  const prev = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  try {
+    const { readRuntimeSync } = await import('../lib/panel/state.mjs')
+    const { dispatch } = await import('../lib/panel/actions.mjs')
+    // 回归：旧实现 spreading 默认值在后，导致「开成功」但盘上是 false
+    await dispatch('reasoning.on.shortcut', {}, {})
+    assert.equal(readRuntimeSync().reasoning.shortcut, true, 'shortcut 必须真的写成 true')
+    await dispatch('reasoning.on.deepconf', {}, {})
+    assert.equal(readRuntimeSync().reasoning.shortcut, true, '开 deepconf 不能抹掉 shortcut')
+    await dispatch('reasoning.off.shortcut', {}, {})
+    assert.equal(readRuntimeSync().reasoning.deepconf, true, '关 shortcut 不能抹掉 deepconf')
+    // display 名（thinking-breaker）必须能用
+    const r = await dispatch('reasoning.on.thinking-breaker', {}, {})
+    assert.equal(r.ok, true, 'thinking-breaker 应能识别')
+    assert.equal(readRuntimeSync().reasoning.thinkingBreaker, true)
+  } finally {
+    if (prev === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prev
+    fs.rmSync(home, { recursive: true, force: true })
+  }
 })
