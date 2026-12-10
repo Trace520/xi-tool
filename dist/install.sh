@@ -20477,12 +20477,10 @@ function sectionsFor(panelId, state) {
     //   ② 有没有问题（诊断 + 自检明细）
     //   ③ 怎么操作（怎么用 + 维护 + 指令 + 动作记录）
     //   ④ 兜底文档（免责声明放最后，不占视线）
-    // 精简信息架构：只留「当前状态 + 关键操作 + 免责」，静态说明/长清单搬终端。
-    //   mode/engine/diagnose  = 现在怎么样（状态判断，必须留在面板）
-    //   reasoning             = 推理开关与自动切换（可点）
-    //   terminal              = 所有命令行入口（原 guide/command/maint/learn/github/selfcheck/manage）
-    //   notice                = 免责声明（合规要求必须留）
-    purge: ['mode', 'engine', 'reasoning', 'diagnose', 'terminal', 'notice'],
+    // 面板段：恢复精简前全部段 + 保留新增的 terminal 与 reasoning。
+    //   之前砍到 6 段后用户反馈「少了需要的东西」，所以全部恢复；
+    //   terminal 作为「一条命令索引」补充保留，不替代原来的分段。
+    purge: ['guide', 'mode', 'engine', 'reasoning', 'diagnose', 'selfcheck', 'manage', 'maint', 'command', 'learn', 'github', 'terminal', 'notice'],
   }
   const names = plan[panelId] ?? plan.purge
   const out = []
@@ -49572,7 +49570,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 当前版本 **安卓 1.7.78** · **Windows 1.0.3**（2026-12-06）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.78（安卓）：**xi工具 + 九版宿主适配** —— 面板收成四段（免责声明 / 模式 / 引擎 / 维护），拒答测试与授权命令移出面板；安卓宿主从 0.2.2-rc.1 到 0.2.3-alpha.4 全部实测通过。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.7.78（安卓）：**xi工具 + 九版宿主适配 + 推理融合栈** —— 四层推理增强独立开关（thinking-breaker / SyRA / Shortcut / DeepConf）带自动切换（熔断降档 + 复杂度选层），HostBypassProvider quick-check adapter，安全围栏诊断命令，8 个公开技能 + 23 个红队技能；面板按使用习惯保留完整段；安卓宿主从 0.2.2-rc.1 到 0.2.3-alpha.4 全部实测通过。详见 [CHANGELOG](CHANGELOG.md)。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
@@ -49720,16 +49718,23 @@ Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-unrestricted-
 
 输入框上方两颗等宽胶囊（xi工具 / 技能），点哪个开哪个。
 
-**xi工具面板**：三个指标（生效态 / 补丁 / 自检）+ 一句话判定，没问题时不显示任何按钮。下面四段折叠，每段只回答一个问题：
+**xi工具面板**：三个指标（生效态 / 补丁 / 自检）+ 一句话判定，没问题时不显示任何按钮。段是折叠的，每段只回答一个问题：
 
 | 段 | 回答的问题 | 内容 |
 |---|---|---|
-| **免责声明** | 用之前该知道什么 | 适用范围、功能边界、禁止用途、责任（正文读仓库 `DISCLAIMER.md`） |
+| **怎么用** | 第一次怎么装 | 授权 → 应用补丁 → 重启 App → 验证，四步带复制按钮 |
 | **模式** | 现在跑的是什么 | 当前模式、注入量、已装模式、为什么不生效 |
 | **引擎** | 出问题了吗 | 逐层自检、语义分层进度、补丁明细 |
-| **维护** | 怎么修、怎么更新 | 应用 / 还原补丁、检查版本、备份 |
+| **推理融合** | 推理增强怎么配 | 四层独立开关 + 自动切换状态（熔断自动降档 / 复杂度选层） |
+| **诊断 / 自检明细 / 维护** | 具体怎么查怎么修 | 诊断四行、逐层明细、应用/还原/检查版本 |
+| **自学习 / GitHub / 终端命令** | 进阶操作 | 技能自学习连接、命令复制索引 |
+| **免责声明** | 用之前该知道什么 | 适用范围、功能边界、禁止用途、责任（正文读仓库 `DISCLAIMER.md`） |
 
-**技能库**：按目录实际内容动态分类（你装什么就分什么类），带搜索。分类不是写死的 —— 换台机器装不同的技能，分类会跟着变。
+**技能库**：8 个公开技能（含新增的 `android-stream-reliability` 安卓流式断连、`safety-filter-bypass` 安全围栏误判，`skill-creator` / `mcp-builder` 官方技能）+ 23 个红队技能。按目录实际内容动态分类（你装什么就分什么类），带搜索。
+
+**推理自动切换**：连续熔断自动降档（中止 → 观察 → 关闭），连续正常自动恢复；按请求复杂度判断——短请求走纯 CoT 省预算，长请求/含代码挂结构化推理。决策写进审计可观测。
+
+**安全围栏诊断**：`node bin/xi.js safety-diag "<错误文本>"` 识别 `REQUEST_REJECTED` / `20001` / 指令攻击 / 限流 / 模型拒答，区分「请求没到模型的前置拦截」与「模型已答的拒答」，给出分级处置。
 
 **模式切换**：内置七种模式，在「这次对话的预设」里随时切；直通注入只在自带模式里生效，标准 / 创造等模式不带。
 
@@ -49931,8 +49936,10 @@ npm run test:armor        # 只跑 deepArmor/test/ 下的测试
 
 # 单模块定位问题时直接点名：
 node --test test/reasoning-stack.test.mjs        # 推理融合栈四层 + 兜底
+node --test test/auto-reasoning.test.mjs         # 推理自动切换（熔断降档 + 复杂度选层）
 node --test test/false-refusal.test.mjs          # 减少误拒判据
 node --test test/host-bypass-provider.test.mjs   # HostBypassProvider 契约
+node --test test/safety-diagnose.test.mjs        # 安全围栏诊断
 
 # 发布前：
 node tools/make-installer.mjs && node tools/verify-installer.mjs

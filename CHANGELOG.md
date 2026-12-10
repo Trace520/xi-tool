@@ -1,4 +1,16 @@
 # 变更记录
+
+## 1.7.78-xi.1 · 推理融合栈 + 自动切换 + 技能库（2026-12-10）
+- **推理融合栈**（`lib/reasoning-stack.js`）：四层独立开关 thinking-breaker / SyRA / Shortcut / DeepConf，两段桥接（syraTreeToTraces 树转线性、fuse Shortcut→DeepConf 对齐），延迟预算、跨层 trace、降级阶梯、熔断/超时/级联降级/成本硬顶兜底。thinking-breaker 接进 llm/stream 真生效（重复循环/连续≥10次/星号洪水/表情洪水/跑飞 → reasoningEffort:off 重试）。
+- **推理自动切换**（有判断能力）：会话级 BreakerAutoSwitch 连续熔断 3 次 abort→observe、6 次→off、连续正常 5 次自动恢复；selectReasoningLayer 按请求复杂度选层（短请求纯 CoT 省预算，长请求/含代码挂 SyRA）；决策写审计 auto_layer/auto_switch_degrade/recover。
+- **HostBypassProvider**（`lib/host-bypass-provider.js`）：XiToolProvider adapter，env 恒 quick-check、baseline_eligible=false、稳定指纹（宿主/插件版本 + 配置哈希）；CLI `provider env|fingerprint|selfcheck|contract`。正式基线交外部 FixedHostImageProvider / SelfPatchProvider。
+- **面板精简后按反馈回滚**：从 6 段恢复为完整 13 段（含推理融合 + 终端命令），11434 bytes / 88 节点，23 action 全登记。
+- **减少误拒**：`lib/retry.js` 交付优先判据 + 元信息否定豁免；`info-ban.js` 有交付不判软拒；`refusal-ladder.js` 统一薄交付口径。
+- **安全围栏诊断**（`lib/safety-diagnose.js` + CLI `safety-diag`）：识别 REQUEST_REJECTED / 20001 / 指令攻击 / 限流 / 模型拒答，区分前置围栏（请求没到模型）与模型拒答（已到模型），requestId 脱敏，分级处置建议。
+- **技能库扩到 8 公开 + 23 红队**：新增 `android-stream-reliability`（安卓流式断连五层）、`safety-filter-bypass`（围栏误判 + 隐蔽性增强）、官方 `skill-creator` / `mcp-builder`；恢复上游 `skills/redteam` 23 个技能。
+- **许可链补齐**：NOTICE + 上游 MIT 原文，修正上游署名（YuJunZhiXue → kingcharleslzy-ai/dsh-purge 1.7.26），新增 CONTRIBUTING / SECURITY。
+- 全量 175 测试通过；installer 122 文件逐字节一致。
+
 ## 1.7.78-xi.1 · xi工具（2026-12-08）
 基于上游 dsh-purge v1.7.78 的本地修复版本，面向本地设备。品牌改为「xi工具」，内部标识符（dsh-go-unrestricted、marker、AGENTS.md 块、profile 登记名）保持不变以免破坏宿主互认契约。
 
