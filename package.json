@@ -22,7 +22,6 @@
   },
   "files": [
     "lib",
-    "skills",
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
@@ -31,7 +30,6 @@
     "INSTALL-TERMINAL.md",
     "tools/mount-profile.sh",
     "tools/verify-hosts.sh",
-    "MIRRORS.md",
     "lib/client.js",
     "lib/host.js",
     "tools/restart.sh",

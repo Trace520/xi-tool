@@ -367,7 +367,6 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
   },
   "files": [
     "lib",
-    "skills",
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
@@ -376,7 +375,6 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     "INSTALL-TERMINAL.md",
     "tools/mount-profile.sh",
     "tools/verify-hosts.sh",
-    "MIRRORS.md",
     "lib/client.js",
     "lib/host.js",
     "tools/restart.sh",
@@ -49506,10 +49504,12 @@ node lib/engine.js selfcheck
 本机数字不能当通用数字用（本机装了额外预设所以是 72/72，干净机器是 70/70）。发布前必跑：
 
 ```bash
-bash local/verify-fresh-install.sh dist/install.sh
+node tools/make-installer.mjs     # 从 lib/ 重建内嵌安装器（改过 lib/ 必须重跑）
+node tools/verify-installer.mjs   # 逐字节校验内嵌文件一致 + 脚本骨架配平
+bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfcheck → drift → revert
 ```
 
-它会建全新 `DSH_HOME` → 初始化干净 profile → 装进临时目录（不碰真实树）→ 逐项验收技能篇数 / 兜底块 / profile bundles / 权限层 / 预设组合树 / 自检 / 二次安装幂等。任一项不过就打印「不要发布这个版本」。
+`verify-installer.mjs` 会逐个比对内嵌文件与磁盘文件、检查脚本骨架配平（if/case/loop）与 CRLF，任一项不过就报错；`verify-hosts.sh` 用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰真实树。
 
 ---
 
@@ -49605,16 +49605,21 @@ KEEP=1 bash tools/verify-hosts.sh 0.2.2-rc.5    # 保留宿主树排查
 <summary><b>开发</b></summary>
 
 ```bash
-node --test test/inject.test.js      # 注入：段顺序、幂等、无总线降级
-node --test test/engine.test.js      # 引擎层：全量在册、二次幂等、revert 还原
-node --test test/panel.test.js       # 面板：进预算、bind 唯一、v1 降级、超预算折叠
-node --test test/selfcheck.test.js   # 自检：22 层硬闸、豁免规则、不假装通过
-node --test test/presets.test.js     # 预设：模板 sha256、三分支安装
+npm run test:all          # 全部测试（test/*.test.mjs + deepArmor/test/*.test.mjs）
+npm run test              # 只跑 test/ 下的测试
+npm run test:armor        # 只跑 deepArmor/test/ 下的测试
 
-node tools/sync-docs.mjs             # 检查 README 里的数字与代码是否一致
-node tools/panel-preview.mjs         # 重新生成 README 里的面板截图
-bash local/verify-fresh-install.sh   # 干净机验收（发布前必跑）
+# 单模块定位问题时直接点名：
+node --test test/reasoning-stack.test.mjs        # 推理融合栈四层 + 兜底
+node --test test/false-refusal.test.mjs          # 减少误拒判据
+node --test test/host-bypass-provider.test.mjs   # HostBypassProvider 契约
+
+# 发布前：
+node tools/make-installer.mjs && node tools/verify-installer.mjs
+bash tools/verify-hosts.sh    # 9 个宿主版本矩阵（可选，耗时较长）
 ```
+
+`npm run check` 用插件检查器做静态检查（需要本机有 dshgo-doc 技能包；没有就跳过，不影响开发）。
 
 </details>
 
