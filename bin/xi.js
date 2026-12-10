@@ -53,6 +53,13 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     skill-list           列出已装技能
     learn-login          gh 设备码登录 GitHub（推荐，免手搓 token）
     learn-token <TOKEN>  手动设置 GitHub token（需 repo 权限）
+
+  推理融合（四层 + 兜底）
+    reasoning status     查看四层开关 / 早停协调 / 分层部署建议
+    reasoning on <层>    开启层：breaker|syra|shortcut|deepconf|bridge
+    reasoning off <层>   关闭层
+    reasoning mode <m>   DeepConf 模式：online|offline
+    reasoning budget     估算三层叠加的延迟预算
     version              版本信息
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
@@ -317,6 +324,65 @@ switch (op) {
         console.log(`  ${ok ? '✓' : '·'} ${n}`)
       }
     })
+    break
+  }
+  case 'reasoning': {
+    const sub = String(args[0] ?? 'status').toLowerCase()
+    const keyMap = { breaker: 'thinkingBreaker', thinkingbreaker: 'thinkingBreaker', syra: 'syra', shortcut: 'shortcut', deepconf: 'deepconf', bridge: 'bridge' }
+    Promise.all([
+      import('../lib/reasoning-stack.js'),
+      import('../lib/panel/state.mjs'),
+    ]).then(([R, S]) => {
+      const home = S.dshHome()
+      const cur = S.readRuntimeSync(home)
+      const cfg = { ...R.REASONING_DEFAULTS, ...(cur.reasoning || {}) }
+      if (sub === 'status' || !sub) {
+        const labels = { thinkingBreaker: '保险丝 breaker', syra: 'SyRA', shortcut: 'Shortcut', deepconf: 'DeepConf', bridge: '桥接 bridge' }
+        console.log('推理融合栈 · 四层开关')
+        for (const k of ['thinkingBreaker', 'syra', 'shortcut', 'deepconf', 'bridge']) {
+          console.log(`  ${cfg[k] ? '✓ ON ' : '· OFF'} ${labels[k]}`)
+        }
+        const early = R.coordinateEarlyExit({ shortcut: cfg.shortcut, deepconf: cfg.deepconf, bridge: cfg.bridge })
+        console.log(`\n早停协调：${early.mode} —— ${early.note}`)
+        console.log(`DeepConf 模式：${cfg.deepconfMode}`)
+        console.log('\n分层部署建议：')
+        for (const p of R.deploymentPlan()) console.log(`  L${p.layer} ${p.tool}｜${p.action}｜${p.note}`)
+        return
+      }
+      if (sub === 'budget') {
+        const est = R.estimateLatency({ syra: cfg.syra, shortcut: cfg.shortcut, deepconf: cfg.deepconf, deepconfMode: cfg.deepconfMode })
+        console.log(`估算额外延迟：${est.estimatedExtraMs} ms｜${est.withinBudget ? '在预算内' : '超预算'}`)
+        for (const p of est.parts) console.log(`  ${p.layer}: ${p.ms} ms${p.warmup ? ` (warmup ${p.warmup} 轨迹)` : ''}`)
+        console.log(est.advice)
+        return
+      }
+      const key = keyMap[String(args[1] ?? '').toLowerCase()]
+      if ((sub === 'on' || sub === 'off') && !key) {
+        console.error(`未知层：${args[1] ?? '(空)'}；可用：breaker|syra|shortcut|deepconf|bridge`)
+        process.exitCode = 2
+        return
+      }
+      if (sub === 'on' || sub === 'off') {
+        cfg[key] = sub === 'on'
+        S.writeRuntime({ reasoning: cfg }, home)
+        console.log(`✅ ${key} 已${sub === 'on' ? '开启' : '关闭'}（下次请求生效）`)
+        return
+      }
+      if (sub === 'mode') {
+        const m = String(args[1] ?? '').toLowerCase()
+        if (!['online', 'offline'].includes(m)) {
+          console.error('用法：reasoning mode online|offline')
+          process.exitCode = 2
+          return
+        }
+        cfg.deepconfMode = m
+        S.writeRuntime({ reasoning: cfg }, home)
+        console.log(`✅ DeepConf 已切到 ${m}`)
+        return
+      }
+      console.error(`未知子命令：${sub}；用 reasoning status 查看用法`)
+      process.exitCode = 2
+    }).catch((e) => { console.error('推理融合命令失败：' + e.message); process.exitCode = 1 })
     break
   }
   case 'version':
