@@ -73,14 +73,15 @@ test('7) REASONING_DEFAULTS 默认 abort 模式', () => {
 })
 
 test('8) OBSERVE 模式：退化只记事件，流原样透传，不中止不重试', async () => {
-  const loop = '同样的话反复说同样的话反复说'.repeat(6)
-  const chunks = [reason(loop), reason(loop), delta('正文照常'), finish()]
+  const unit = '这个问题需要仔细分析第一步拆解约束条件然后逐步求解得到答案。'
+  const loop = unit.repeat(40)
+  const chunks = [reason(loop), delta('正文照常'), finish()]
   const events = []
   let retried = 0
   const out = await collect(streamWithThinkingBreaker(
     () => from(chunks), {},
     {
-      mode: BREAKER_MODE.OBSERVE, window: 2, similarity: 0.5, minChars: 20,
+      mode: BREAKER_MODE.OBSERVE, blockChars: 128, noveltyStreak: 6, noveltyOverlap: 0.7,
       audit: (e, d) => events.push({ e, d }),
       retryStream: () => { retried += 1; return from([delta('不该重试')]) },
     },
@@ -105,12 +106,13 @@ test('9) OFF 模式：完全旁路，退化也不检测', async () => {
 })
 
 test('10) ABORT 模式：仍按原逻辑熔断重试（回归）', async () => {
-  const loop = '同样的话反复说同样的话反复说'.repeat(6)
+  const unit = '这个问题需要仔细分析第一步拆解约束条件然后逐步求解得到答案。'
+  const loop = unit.repeat(40)
   const events = []
   const out = await collect(streamWithThinkingBreaker(
-    () => from([reason(loop), reason(loop), finish()]), {},
+    () => from([reason(loop), finish()]), {},
     {
-      mode: BREAKER_MODE.ABORT, window: 2, similarity: 0.5, minChars: 20,
+      mode: BREAKER_MODE.ABORT, blockChars: 128, noveltyStreak: 6, noveltyOverlap: 0.7,
       audit: (e) => events.push(e),
       retryStream: () => from([delta('关推理后的正文')]),
     },

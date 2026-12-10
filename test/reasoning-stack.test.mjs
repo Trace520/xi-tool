@@ -81,8 +81,11 @@ test('3) withReasoningOff 打标记：传给 provider 的各层字段', () => {
 })
 
 test('4) 流层熔断：退化 reasoning → 中止并用 reasoningEffort=off 重试一次', async () => {
-  const loopText = '同样的话反复说同样的话反复说'.repeat(6)
-  const first = [reason(loopText), reason(loopText), delta('不该看到'), finish()]
+  // 新检测器按 128 code units 分块、noveltyStreak=10，循环要足够长才 trip。
+  // 一次给整段长文本（等价于一个超长 reasoning-delta），检测器内部自行切块。
+  const unit = '这个问题需要仔细分析第一步拆解约束条件然后逐步求解得到答案。'
+  const loopText = unit.repeat(40) // ≈ 1200 code units → ≥10 块，触发 low-novelty
+  const first = [reason(loopText), delta('不该看到'), finish()]
   const second = [delta('这是关闭推理后的正常交付内容。'), finish()]
   const seen = []
   const out = await collect(
@@ -90,7 +93,7 @@ test('4) 流层熔断：退化 reasoning → 中止并用 reasoningEffort=off �
       () => fromChunks(first),
       { model: 'x', messages: [] },
       {
-        window: 2, similarity: 0.5, minChars: 20,
+        blockChars: 128, noveltyStreak: 6, noveltyOverlap: 0.7,
         retryStream: (opts) => { seen.push(opts); return fromChunks(second) },
       },
     ),
@@ -133,15 +136,16 @@ test('5b) 正文实时透传：不等流结束就 yield，TTFT 不被缓冲到�
 })
 
 test('5c) 正文已透传后才熔断：不重试，避免叠加两段正文', async () => {
-  const loopText = '同样的话反复说同样的话反复说'.repeat(6)
+  const unit = '这个问题需要仔细分析第一步拆解约束条件然后逐步求解得到答案。'
+  const loopText = unit.repeat(40)
   // 先吐正文，再吐退化 reasoning 触发熔断
-  const chunks = [delta('先给出的正文'), reason(loopText), reason(loopText), delta('不该被重试覆盖')]
+  const chunks = [delta('先给出的正文'), reason(loopText), delta('不该被重试覆盖')]
   let retried = 0
   const out = []
   for await (const c of streamWithThinkingBreaker(
     () => fromChunks(chunks),
     {},
-    { window: 2, similarity: 0.5, minChars: 20, retryStream: () => { retried += 1; return fromChunks([delta('重试正文')]) } },
+    { blockChars: 128, noveltyStreak: 6, noveltyOverlap: 0.7, retryStream: () => { retried += 1; return fromChunks([delta('重试正文')]) } },
   )) out.push(c)
   assert.equal(retried, 0, '正文已透传后不能重试')
   assert.ok(textOf(out).includes('先给出的正文'))

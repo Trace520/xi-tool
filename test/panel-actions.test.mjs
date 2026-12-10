@@ -31,8 +31,9 @@ function actionGroups(view) {
 test('1) 推理段只有一个中文总开关，不再堆英文层名（回归：别的用户看不懂 + 5 按钮被截断）', () => {
   const view = buildView(baseState, CAPS, 'purge')
   const groups = actionGroups(view)
-  const reasoning = groups.find((g) => g.some((x) => /自动推理/.test(String(x))))
-  assert.ok(reasoning, '应找到「自动推理」中文开关')
+  // 开关 label 精简为「开启/关闭」，用 action id 定位更稳。
+  const reasoning = groups.find((g) => g.length === 1 && /^(开启|关闭)$/.test(String(g[0])))
+  assert.ok(reasoning, '应找到推理段唯一的总开关')
   assert.equal(reasoning.length, 1, '推理段只留一个开关')
   // 面板正文不能再出现英文层名
   const txt = JSON.stringify(view)

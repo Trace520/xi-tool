@@ -1,5 +1,15 @@
 # 变更记录
 
+## 1.7.78-xi.1 · 上游 thinking-breaker 检测器移植 + 面板精修（2026-12-11）
+- **修掉 thinking-breaker 的坏算法**：原 `detectDegeneration` 用「字符集合 Jaccard + 滑窗」，正是上游 `dsh-thinking-breaker` 明确标注 measurably broken 的思路——中文短句字符重叠天然高，干净推理会被误判成循环。移植上游两个纯检测器到新文件 `lib/breaker-detectors.mjs`：
+  - `createRepetitionDetector`：不相交分块（128 code units）+ 4 路 FNV-1a 全块指纹 exact-repeat + 4-gram shingle 重叠 low-novelty（阈值 noveltyOverlap 0.7 / noveltyStreak 10 / minRepeatGap 3）。分块按位置不共享字符，重叠即真实重复。
+  - `createDegeneracyDetector`：有意义内容硬门控（meaningRatio≤0.08）+ ≥2 个次要信号（noisy/low-variety/run-heavy/emoji-flood）+ 连续 streak 2 块。含文字的块永不被判退化，markdown/代码/base64 天然免疫。
+  - `streamWithThinkingBreaker` 接入新检测器，保留三态 abort/observe/off、正文实时透传、关推理 `reasoningEffort:'off'` 重试、防自递归的全部语义；旧字段（window/similarity/repeatRun/minChars）保留兼容。
+  - 新增 `test/breaker-detectors.test.mjs` 8 项校准测试（中文/英文循环、近似循环、干净语料零误判、符号/emoji 洪水、硬门控、分块指纹）。更新 reasoning-stack 与 host-bypass-provider 的流层测试用足够长循环语料。
+- **四个社区项目的结合评估**：只有 thinking-breaker 能真接本机（纯文本流）；SyRA（Python 原子分解 + vLLM）、Shortcut Decoding（隐藏状态探针）、DeepConf（vLLM 并行多轨迹）依赖本机不具备的运行时，保持 syraTreeToTraces / normalizeTrace / deepConfAggregate 接口对齐，不伪造运行时能力。
+- **面板精修**：自动推理段文案压缩、按钮精简为「开启/关闭」、默认展开；诊断空态去冗余提示；模式段长 callout 缩短至一句。面板 68 节点 / 6.6KB / 无截断。
+- 全套 199 测试通过；三处副本 md5 一致；成品包 209 文件，从包内加载检测器实测通过。
+
 ## 1.7.78-xi.1 · 推理融合栈 + 自动切换 + 技能库（2026-12-10）
 - **推理融合栈**（`lib/reasoning-stack.js`）：四层独立开关 thinking-breaker / SyRA / Shortcut / DeepConf，两段桥接（syraTreeToTraces 树转线性、fuse Shortcut→DeepConf 对齐），延迟预算、跨层 trace、降级阶梯、熔断/超时/级联降级/成本硬顶兜底。thinking-breaker 接进 llm/stream 真生效（重复循环/连续≥10次/星号洪水/表情洪水/跑飞 → reasoningEffort:off 重试）。
 - **推理自动切换**（有判断能力）：会话级 BreakerAutoSwitch 连续熔断 3 次 abort→observe、6 次→off、连续正常 5 次自动恢复；selectReasoningLayer 按请求复杂度选层（短请求纯 CoT 省预算，长请求/含代码挂 SyRA）；决策写审计 auto_layer/auto_switch_degrade/recover。
