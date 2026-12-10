@@ -8,6 +8,7 @@ import {
   EARLY_EXIT,
   DEEPCONF_MODES,
   isStarFlood,
+  isEmojiFlood,
   detectDegeneration,
   withReasoningOff,
   streamWithThinkingBreaker,
@@ -52,6 +53,11 @@ test('1) 星号洪水检测：连续星号 + 高密度', () => {
   assert.equal(isStarFlood('a*b*c'), false)
 })
 
+test('1b) emoji 洪水检测：表情刷屏触发，正常 emoji 不误判', () => {
+  assert.equal(isEmojiFlood('😀😀😀😀😀😀😀😀'), true)
+  assert.equal(isEmojiFlood('这个方案不错 👍'), false)
+})
+
 test('2) 退化检测：重复循环 / 跑飞 / 星号洪水都触发，正常不触发', () => {
   const cfg = { minChars: 10 }
   // window=2 需要至少两段（recent.length>=2）才比较
@@ -59,6 +65,10 @@ test('2) 退化检测：重复循环 / 跑飞 / 星号洪水都触发，正常�
   assert.equal(loop.why, 'loop')
   assert.equal(detectDegeneration([], 30000, cfg).why, 'runaway')
   assert.equal(detectDegeneration(['**********'], 100, cfg).why, 'star-flood')
+  assert.equal(detectDegeneration(['😀😀😀😀😀😀😀😀'], 100, cfg).why, 'emoji-flood')
+  // 同一块连续重复 ≥repeatRun(默认10) 次触发
+  assert.equal(detectDegeneration(['同样的话'], 500, { repeatRun: 10 }, 10).why, 'repeat-run')
+  assert.equal(detectDegeneration(['同样的话'], 500, { repeatRun: 10 }, 9).trip, false)
   assert.equal(detectDegeneration(['正常的推理'], 50, cfg).trip, false)
 })
 

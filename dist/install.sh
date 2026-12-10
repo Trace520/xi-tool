@@ -29990,10 +29990,12 @@ export const THINKING_BREAKER_DEFAULTS = Object.freeze({
   enabled: true,
   window: 3,          // 连续比较的 reasoning 窗口数
   similarity: 0.92,   // 判定退化的相似度阈值
+  repeatRun: 10,      // 同一个 reasoning 块连续重复达到这个次数 → 熔断
   minChars: 240,      // 少于这个字数不判（短思考的重复是正常强调）
   maxChars: 20000,    // 超过这个字数还没结束强制熔断（跑飞保护）
   starRun: 8,         // 连续星号达到这个长度算洪水
   starFlood: 0.35,    // 星号占字符比超过此值算洪水
+  emojiFlood: 0.3,    // emoji 占字符比超过此值算表情洪水
 })
 
 /** 星号洪水检测：连续星号刷屏，或星号密度过高（层层加粗 / 强调退化）。 */
@@ -30009,6 +30011,21 @@ export function isStarFlood(text, cfg = {}) {
   return stars / s.length > c.starFlood
 }
 
+/** emoji 洪水检测：退化成表情刷屏。用 Unicode 属性匹配常见 emoji 区段。 */
+export function isEmojiFlood(text, cfg = {}) {
+  const c = { ...THINKING_BREAKER_DEFAULTS, ...cfg }
+  const s = String(text || '')
+  if (s.length < 8) return false
+  let emojis = 0
+  try {
+    emojis = (s.match(/[\p{Extended_Pictographic}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length
+  } catch {
+    emojis = (s.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length
+  }
+  if (emojis >= 6 && emojis / s.length > c.emojiFlood) return true
+  return false
+}
+
 /** 文本块滑窗，保留最近 n 段。 */
 function pushWindow(window, text, n) {
   const next = [...window, text]
@@ -30020,15 +30037,23 @@ function pushWindow(window, text, n) {
  * @param {string[]} recent 最近的 reasoning 窗口
  * @param {number} totalChars 累计 reasoning 字数
  * @param {object} cfg
- * @returns {{trip:boolean, why:string, similarity:number}}
+ * @param {number} [repeatRun] 当前块连续重复的检测计数（可选，由流层维护）
+ * @returns {{trip:boolean, why:string, similarity:number, repeatRun?:number}}
  */
-export function detectDegeneration(recent, totalChars, cfg = {}) {
+export function detectDegeneration(recent, totalChars, cfg = {}, repeatRun = 0) {
   const c = { ...THINKING_BREAKER_DEFAULTS, ...cfg }
-  // 跑飞与星号洪水优先于字数门槛（它们本身就是强信号）。
+  // 跑飞 / 星号洪水 / 表情洪水优先于字数门槛（它们本身就是强信号）。
   if (totalChars > c.maxChars) return { trip: true, why: 'runaway', similarity: 0 }
   const joined = recent.join(' ')
   if (joined.length >= c.minChars && isStarFlood(joined, c)) {
     return { trip: true, why: 'star-flood', similarity: 0 }
+  }
+  if (joined.length >= 8 && isEmojiFlood(joined, c)) {
+    return { trip: true, why: 'emoji-flood', similarity: 0 }
+  }
+  // 同一块连续重复达到 N 次（方案里是 ≥10 次）→ 熔断。
+  if (repeatRun >= c.repeatRun) {
+    return { trip: true, why: 'repeat-run', similarity: 1, repeatRun }
   }
   if (totalChars < c.minChars) return { trip: false, why: 'too-short', similarity: 0 }
   if (recent.length < Math.max(2, c.window)) return { trip: false, why: 'warming', similarity: 0 }
@@ -30085,6 +30110,8 @@ export async function* streamWithThinkingBreaker(streamFactory, options, cfg = {
     const held = []
     let recent = []
     let totalChars = 0
+    let lastKey = ''
+    let repeatRun = 0
     let tripped = false
     let tripInfo = null
 
@@ -30095,8 +30122,13 @@ export async function* streamWithThinkingBreaker(streamFactory, options, cfg = {
         const chunk = step.value
         if (isReasoning(chunk)) {
           totalChars += chunk.text.length
+          // 连续重复块计数：同一块（归一化后）接在上一个后面就 +1，否则归 1。
+          const key = normalize(chunk.text)
+          if (key && key === lastKey) repeatRun += 1
+          else repeatRun = key ? 1 : 0
+          lastKey = key
           recent = pushWindow(recent, chunk.text, Math.max(2, c.window))
-          const verdict = detectDegeneration(recent, totalChars, c)
+          const verdict = detectDegeneration(recent, totalChars, c, repeatRun)
           if (verdict.trip) {
             tripped = true
             tripInfo = verdict
@@ -30849,6 +30881,7 @@ export const API = {
   CircuitBreaker,
   CostGuard,
   isStarFlood,
+  isEmojiFlood,
   detectDegeneration,
   withReasoningOff,
   streamWithThinkingBreaker,
