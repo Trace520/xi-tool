@@ -15,7 +15,7 @@ set -euo pipefail
 PLUGIN_DIR="/root/.dsh/dsh-go/plugins/dsh-go-unrestricted"
 BACKUP_ROOT="/root/.dsh/dsh-go/backups"
 TMP_ROOT="/tmp/xi-upgrade-$$"
-REPO="Trace520/xi-tool"
+REPO="lingsmallcode/dshgo-purge"
 PHRASE="我已阅读并接受上述使用说明，自愿承担使用后果"
 
 # xi工具 定制：官方包没有、升级必须保留的文件/目录（相对插件根）。

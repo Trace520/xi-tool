@@ -40,7 +40,7 @@ const opt = (name, fallback = '') => {
 }
 
 const TOKEN = opt('token') || process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
-const REPO = opt('repo', 'xi-tool')
+const REPO = opt('repo', 'dshgo-purge')
 const TAG_OPT = opt('tag')
 const DRY = flag('dry-run')
 const PRIVATE = flag('private')

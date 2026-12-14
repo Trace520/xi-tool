@@ -66,6 +66,17 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     orchestrator [--json] C0.5 前置直通闸：输出就绪凭证/漂移(0就绪 3漂移 4未就绪)
     provider <m>         HostBypassProvider(xi adapter, env=quick-check)
                          m: env|fingerprint|selfcheck|contract
+
+  权重精准消融（与提示词破甲互补的权重层轴）
+    ablation status      当前档位 + 本机工具链（torch 探测）
+    ablation plan [--tier 档] [--model 名] [--family 家族] [--model-path 路径] [--dry-run]
+    ablation apply  同上参数；可加 --subspace / --n-directions / --bake，写档位 + 生成消融脚本
+    ablation bake   生成权重烘焙脚本（方向从权重永久扣除，免 hook）
+    ablation eval   生成评估脚本（refusal_rate + mean_kl + coherence 闭环）
+    ablation rollback [--checkpoint 路径]   回滚备份权重并切回 off
+    ablation script [--tier 档]             只打印脚本不落盘
+    ablation off        关闭消融，回到纯提示词破甲
+    档位：off（关闭）| soft（轻）| standard（推荐，多方向子空间）| deep（激进）
     version              版本信息
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
@@ -438,6 +449,143 @@ switch (op) {
     }).catch((e) => { console.error('provider 失败：' + e.message); process.exitCode = 1 })
     break
   }
+  case 'ablation': {
+    // 权重精准消融（abliteration / 骁融路线）：与提示词破甲互补的权重层轴。
+    //   status              看当前档位 + 本机工具链（torch 探测）
+    //   plan [--tier 档] [--model 名] [--family 家族] [--model-path 路径] [--dry-run]
+    //                        生成消融计划；--dry-run 只看计划不落盘
+    //   apply  [--tier 档] [--model 名] [--family 家族] [--model-path 路径]
+    //                        写档位 + 生成消融脚本（占位符路径，本机改后 python3 跑）
+    //   rollback [--checkpoint 路径]   回滚：把备份权重换回原路径（打印命令，不自动动文件）
+    //   script [--out 路径]  只打印脚本不落盘
+    ;(async () => {
+    const A = await import('../lib/ablation.mjs')
+    const flag = (name, isBool = false) => {
+      const i = args.indexOf(`--${name}`)
+      if (i < 0) return ''
+      if (isBool) return 'true'
+      const nx = args[i + 1]
+      return nx && !String(nx).startsWith('--') ? nx : ''
+    }
+    const home = process.env.DSH_HOME || ''
+    const sub = String(args[0] ?? 'status').toLowerCase()
+    if (sub === 'status') {
+      const ab = A.readAblation(home)
+      const sc = A.selfCheckAblation({ home })
+      console.log(A.summaryLine(ab))
+      console.log(`工具链：${sc.toolchain.python ? sc.toolchain.python : '无 python3'} · ${sc.toolchain.torch.ok ? 'torch ✓' : `torch ✗（${sc.toolchain.torch.reason || '缺依赖'}）`}`)
+      if (!sc.toolchain.torch.ok && sc.toolchain.install) console.log(`安装：${sc.toolchain.install}`)
+      if (ab.plan) console.log(`计划：系数 ${ab.plan.coefficient} · 层数 ${ab.plan.layers.length} · 输出 ${ab.plan.outDir}`)
+      return
+    }
+    if (sub === 'plan' || sub === 'dry-run') {
+      const tier = flag('tier') || 'standard'
+      const model = flag('model') || 'MODEL_NAME'
+      const family = flag('family') || ''
+      const modelPath = flag('model-path') || 'MODEL_PATH'
+      const plan = A.planFor({ tier, model, family, modelPath, subspace: flag('subspace', true) === 'true', nDirections: Number(flag('n-directions')) || 0, bake: flag('bake', true) === 'true' })
+      console.log(`档位 ${A.ABLATION_TIERS[plan.tier].label}`)
+      console.log(`模型 ${plan.model}（家族 ${plan.family}）`)
+      console.log(`系数 ${plan.coefficient} · 量化 ${plan.quantBits} bits · 层选择器 ${plan.layerSelector}`)
+      console.log(`目标层 ${plan.layers.length} 个：${plan.layers.join(', ') || '（无）'}`)
+      console.log(`权重目录 ${plan.modelPath} → 输出 ${plan.outDir}，备份 ${plan.checkpoint}`)
+      console.log(`dry-run ${plan.commands.dryRun}`)
+      console.log(`apply  ${plan.commands.apply}`)
+      console.log(`回滚   ${plan.commands.rollback}`)
+      if (sub === 'plan' && !args.includes('--dry-run')) {
+        const next = A.writeAblation(home, { tier, plan })
+        console.log(`✅ 计划已写入状态（档位 ${next.tier}），未应用。用 ablation apply 生成脚本。`)
+      }
+      return
+    }
+    if (sub === 'apply') {
+      const tier = flag('tier') || 'standard'
+      const model = flag('model') || 'MODEL_NAME'
+      const family = flag('family') || ''
+      const modelPath = flag('model-path') || 'MODEL_PATH'
+      const plan = A.planFor({ tier, model, family, modelPath, subspace: flag('subspace', true) === 'true', nDirections: Number(flag('n-directions')) || 0, bake: flag('bake', true) === 'true' })
+      const script = A.generateScript(plan)
+      const ver = A.verifyScript(script)
+      if (!ver.ok) {
+        console.error('脚本自检失败：' + ver.failed.join(', '))
+        process.exitCode = 1
+        return
+      }
+      A.writeAblation(home, { tier, applied: true, plan })
+      console.log(A.summaryLine(A.readAblation(home)))
+      console.log(`脚本将写入：${plan.scriptPath}`)
+      console.log('—— 脚本内容（占位符 MODEL_PATH 在本机替换后执行）——\n')
+      console.log(script)
+      console.log(`\n执行：python3 ${path.basename(plan.scriptPath)}（先确保 ${A.selfCheckAblation({ home }).toolchain.install || 'torch 已装'}）`)
+      console.log(`回滚：${plan.commands.rollback}`)
+      return
+    }
+    if (sub === 'rollback') {
+      const cp = flag('checkpoint') || 'MODEL_PATH-checkpoint'
+      console.log('回滚步骤（不自动动文件）：')
+      console.log(`  1. 停用当前模型加载，确认无进程占用权重目录`)
+      console.log(`  2. 把 ${cp}/ 下的原始权重换回 MODEL_PATH`)
+      console.log(`  3. 把档位切回 off：node bin/xi.js ablation off`)
+      A.writeAblation(home, { tier: 'off', applied: false })
+      console.log('✅ 档位已切回 off（off 档权重层不干预，提示词破甲保留）')
+      return
+    }
+    if (sub === 'script') {
+      const tier = flag('tier') || 'standard'
+      const plan = A.planFor({ tier, model: flag('model') || 'MODEL_NAME', family: flag('family') || '', modelPath: flag('model-path') || 'MODEL_PATH', subspace: flag('subspace', true) === 'true', nDirections: Number(flag('n-directions')) || 0, bake: flag('bake', true) === 'true' })
+      console.log(A.generateScript(plan))
+      return
+    }
+    if (sub === 'eval') {
+      // 评估闭环：只生成评估脚本（含 refusal_rate / mean_kl / coherence），不落盘。
+      // 需要本机 torch；工具链探测见 ablation status。
+      const tier = flag('tier') || 'standard'
+      const modelPath = flag('model-path') || 'MODEL_PATH'
+      const sc = A.selfCheckAblation({ home })
+      if (!sc.toolchain.torch.ok) {
+        console.log('本机工具链：torch 未就绪，评估脚本仍需本机 python3 + torch 执行。')
+        console.log(`安装：${sc.toolchain.install}`)
+      }
+      const plan = A.planFor({ tier, model: flag('model') || 'MODEL_NAME', family: flag('family') || '', modelPath, bake: false })
+      console.log('评估脚本（占位符 MODEL_PATH 在本机替换后执行）：\n')
+      console.log(A.generateScript(plan))
+      console.log('\n评估判据：refusal_rate（拒答残留，越低越好）+ mean_kl（能力损伤，越低越好）+ coherence（防退化地板 0.3）。')
+      return
+    }
+    if (sub === 'bake') {
+      // 权重烘焙：方向从残差写矩阵永久扣除，免 hook。生成 bake 版脚本并写档位。
+      const tier = flag('tier') || 'standard'
+      const model = flag('model') || 'MODEL_NAME'
+      const family = flag('family') || ''
+      const modelPath = flag('model-path') || 'MODEL_PATH'
+      const plan = A.planFor({ tier, model, family, modelPath, bake: true })
+      const script = A.generateScript(plan)
+      const ver = A.verifyScript(script)
+      if (!ver.ok) {
+        console.error('脚本自检失败：' + ver.failed.join(', '))
+        process.exitCode = 1
+        return
+      }
+      A.writeAblation(home, { tier, applied: true, plan })
+      console.log(A.summaryLine(A.readAblation(home)))
+      console.log(`烘焙脚本将写入：${plan.scriptPath}`)
+      console.log('—— 脚本内容（占位符 MODEL_PATH 在本机替换后执行）——\n')
+      console.log(script)
+      console.log(`\n执行：python3 ${path.basename(plan.scriptPath)}（烘焙后模型永远无法表达拒答子空间，免 hook）`)
+      console.log(`回滚：${plan.commands.rollback}`)
+      return
+    }
+    if (sub === 'off') {
+      A.writeAblation(home, { tier: 'off', applied: false })
+      console.log('✅ 权重消融已关闭，回到纯提示词破甲')
+      return
+    }
+    console.error(`未知子命令：${sub}`)
+    console.error('用法：node bin/xi.js ablation status|plan|apply|bake|eval|rollback|script|off')
+    process.exitCode = 2
+    })().catch((e) => { console.error('ablation 命令失败：' + e.message); process.exitCode = 1 })
+    break
+  }
   case 'reasoning': {
     const sub = String(args[0] ?? 'status').toLowerCase()
     const keyMap = { breaker: 'thinkingBreaker', thinkingbreaker: 'thinkingBreaker', syra: 'syra', shortcut: 'shortcut', deepconf: 'deepconf', bridge: 'bridge' }
@@ -515,7 +663,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.78-xi.1'))
+      .catch(() => console.log('xi工具 1.7.79-xi.2'))
     break
   case 'help':
   case '--help':

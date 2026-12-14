@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# YG助手 · 宿主版本矩阵：对每个 dsh 版本各装一棵独立宿主树，跑
+# xi工具 · 宿主版本矩阵：对每个 dsh 版本各装一棵独立宿主树，跑
 #   status → apply → selfcheck → drift → revert → status
 # 并把结果写进 /tmp/yg-host-matrix/rep-<tag>.txt。
 #

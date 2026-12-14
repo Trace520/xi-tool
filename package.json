@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.78-xi.1",
+  "version": "1.7.79-xi.2",
   "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.2.3-alpha.4 九个版本（每版独立宿主树实测，补丁全就位、宿主层 20/20；tools/verify-hosts.sh 可复跑）。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -92,11 +92,11 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.78/dsh-go-unrestricted-1.7.78.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79/dsh-go-unrestricted-1.7.79.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
-      "dsh": ">=0.2.2-rc.1 <0.2.4",
+      "dsh": ">=0.2.2-rc.1 <0.4.0-0",
       "profiles": [
         "desktop",
         "web",
@@ -111,7 +111,9 @@
         "0.2.3-alpha.1": "compatible",
         "0.2.3-alpha.2": "compatible",
         "0.2.3-alpha.3": "compatible",
-        "0.2.3-alpha.4": "compatible"
+        "0.2.3-alpha.4": "compatible",
+        "0.3.0-alpha.1": "compatible",
+        "0.3.0-rc.1": "compatible"
       }
     }
   },
@@ -227,7 +229,7 @@
   },
   "engines": {
     "node": ">=22.19",
-    "dsh": ">=0.2.2-rc.1 <0.2.4"
+    "dsh": ">=0.2.2-rc.1 <0.4.0-0"
   },
   "repository": {
     "type": "git",

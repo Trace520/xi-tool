@@ -1,6 +1,6 @@
 # xi工具 · 问题与修复（简版）
 
-上游 dsh-purge v1.7.78 审计出的问题，逐条修掉。Internal 标识符（dsh-go-unrestricted、marker、profile 名）保留，只改显示名与逻辑。
+上游 dshgo-purge v1.7.78 审计出的问题，逐条修掉。Internal 标识符（dsh-go-unrestricted、marker、profile 名）保留，只改显示名与逻辑。
 
 ## A. 会让功能静默失效的（已修）
 

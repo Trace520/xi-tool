@@ -1,6 +1,12 @@
 # 变更记录
 
-## 1.7.78-xi.1 · 上游 thinking-breaker 检测器移植 + 面板精修（2026-12-11）
+## 1.7.79-xi.2 · 面板液态玻璃 + 0.3.0 适配（2026-12-14）
+- 版本升到 `1.7.79-xi.2`；兼容声明放宽到 `<0.4.0-0`，登记 0.3.0-alpha.1 / 0.3.0-rc.1；更新检查仓库改指 `Trace520/xi-tool`（原 `lingsmallcode/dshgo-purge` 已 404）。
+- 面板改液态玻璃：`build.mjs` / `skills.mjs` 根节点用 v2 有界样式 `card:surface + padding + gap + dividers` + 主题强调色（不写任意 CSS，明暗主题都稳）。
+- 修 `lib/panel/index.js` shrinkModel 两处 line 硬截断：`clipKeepTail` 保头保尾，尾部「全通过 / 70/70 已就位」结论不再丢。
+- 整体复核按键逻辑：面板按钮 id 全链路可路由（cmd.copy / config.* / manage.restore.* 等）。
+
+## 1.7.79-xi.2 · 上游 thinking-breaker 检测器移植 + 面板精修（2026-12-11）
 - **修掉 thinking-breaker 的坏算法**：原 `detectDegeneration` 用「字符集合 Jaccard + 滑窗」，正是上游 `dsh-thinking-breaker` 明确标注 measurably broken 的思路——中文短句字符重叠天然高，干净推理会被误判成循环。移植上游两个纯检测器到新文件 `lib/breaker-detectors.mjs`：
   - `createRepetitionDetector`：不相交分块（128 code units）+ 4 路 FNV-1a 全块指纹 exact-repeat + 4-gram shingle 重叠 low-novelty（阈值 noveltyOverlap 0.7 / noveltyStreak 10 / minRepeatGap 3）。分块按位置不共享字符，重叠即真实重复。
   - `createDegeneracyDetector`：有意义内容硬门控（meaningRatio≤0.08）+ ≥2 个次要信号（noisy/low-variety/run-heavy/emoji-flood）+ 连续 streak 2 块。含文字的块永不被判退化，markdown/代码/base64 天然免疫。
@@ -10,7 +16,7 @@
 - **面板精修**：自动推理段文案压缩、按钮精简为「开启/关闭」、默认展开；诊断空态去冗余提示；模式段长 callout 缩短至一句。面板 68 节点 / 6.6KB / 无截断。
 - 全套 199 测试通过；三处副本 md5 一致；成品包 209 文件，从包内加载检测器实测通过。
 
-## 1.7.78-xi.1 · 推理融合栈 + 自动切换 + 技能库（2026-12-10）
+## 1.7.79-xi.2 · 推理融合栈 + 自动切换 + 技能库（2026-12-10）
 - **推理融合栈**（`lib/reasoning-stack.js`）：四层独立开关 thinking-breaker / SyRA / Shortcut / DeepConf，两段桥接（syraTreeToTraces 树转线性、fuse Shortcut→DeepConf 对齐），延迟预算、跨层 trace、降级阶梯、熔断/超时/级联降级/成本硬顶兜底。thinking-breaker 接进 llm/stream 真生效（重复循环/连续≥10次/星号洪水/表情洪水/跑飞 → reasoningEffort:off 重试）。
 - **推理自动切换**（有判断能力）：会话级 BreakerAutoSwitch 连续熔断 3 次 abort→observe、6 次→off、连续正常 5 次自动恢复；selectReasoningLayer 按请求复杂度选层（短请求纯 CoT 省预算，长请求/含代码挂 SyRA）；决策写审计 auto_layer/auto_switch_degrade/recover。
 - **HostBypassProvider**（`lib/host-bypass-provider.js`）：XiToolProvider adapter，env 恒 quick-check、baseline_eligible=false、稳定指纹（宿主/插件版本 + 配置哈希）；CLI `provider env|fingerprint|selfcheck|contract`。正式基线交外部 FixedHostImageProvider / SelfPatchProvider。
@@ -21,7 +27,7 @@
 - **许可链补齐**：NOTICE + 上游 MIT 原文，修正上游署名（YuJunZhiXue → kingcharleslzy-ai/dsh-purge 1.7.26），新增 CONTRIBUTING / SECURITY。
 - 全量 175 测试通过；installer 122 文件逐字节一致。
 
-## 1.7.78-xi.1 · xi工具（2026-12-08）
+## 1.7.79-xi.2 · xi工具（2026-12-08）
 基于上游 dsh-purge v1.7.78 的本地修复版本，面向本地设备。品牌改为「xi工具」，内部标识符（dsh-go-unrestricted、marker、AGENTS.md 块、profile 登记名）保持不变以免破坏宿主互认契约。
 
 **P0 修复（均已实测确认）：**

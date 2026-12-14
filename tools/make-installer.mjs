@@ -41,6 +41,12 @@ const FILES = [
   'package.json',
   'cordis.patch.yml',
   ...walkLib('lib').sort(),
+  // deepArmor 整棵必须打进包：lib/index.js、lib/panel/*、bin/xi.js 都从
+  // ../deepArmor/ 导入（prompt-v2/position-inject/backup-v2/self-heal 等）。
+  // 漏掉它，装出的插件在 lib/index.js 顶部 import 就 ENOENT，加载即崩。
+  ...walkAll('deepArmor').sort(),
+  // bin/ 收进来：bin/xi.js（统一 CLI 入口）导入 ../deepArmor/*；少了它 CLI 直接崩。
+  ...walkAll('bin').sort(),
   // 三个可选模式的模板：插件注册走 cordis.patch.yml 里内联的 plugins，但模板副本
   // （以及安装后由 #24/#76 处理的那份）要能一起落到手机上，install-presets.sh 同理。
   ...walkAll('presets').sort(),
