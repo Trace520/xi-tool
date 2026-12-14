@@ -12,8 +12,8 @@
 
 ```bash
 |---|
-| 仓库 | `lingsmallcode/dshgo-purge`（`publish-github.mjs` 的默认值） |
-| owner | 从 token 的 `/user` 自动取（应为 `lingsmallcode`） |
+| 仓库 | `Trace520/xi-tool`（`publish-github.mjs` 的默认值） |
+| owner | 从 token 的 `/user` 自动取（应与仓库 owner 一致） |
 | 更新检查读的 | 同一个仓库的 `releases/latest` |
 
 **不要**发到 `smallCoding1/dsh-go-unrestricted`——那只是早期的源码 remote，`update-check.js`
@@ -24,7 +24,7 @@
 
 ---
 
-# 0. token：本机存在 ~/.dsh/github-token.env（账号 lingsmallcode）
+# 0. token：本机存在 ~/.dsh/github-token.env（本机保存的发布账号）
 set -a; source ~/.dsh/github-token.env; set +a
 
 # 1. 先在本地把安装器重新生成一遍（改过 lib/ 就必须重跑，install.sh 内嵌了所有文件）
@@ -34,11 +34,11 @@ node tools/verify-installer.mjs     # 期望：OK：N 个文件逐字节一致�
 # 2. 看一眼要传什么，不写远端
 node tools/publish-github.mjs --tag v1.x.y --dry-run
 
-# 3. 真发（默认目标已固定为 lingsmallcode/dshgo-purge，不用再传 --repo）
+# 3. 真发（默认目标已固定为 Trace520/xi-tool，不用再传 --repo）
 node tools/publish-github.mjs --tag v1.x.y --message "1.x.y · 一句话"
 ```
 
-**发布目标只有一个**：`lingsmallcode/dshgo-purge`。这与 `lib/panel/update-check.js` 里读的
+**发布目标只有一个**：`Trace520/xi-tool`。这与 `lib/panel/update-check.js` 里读的
 release 地址必须一致——发到别的仓库，用户点「检查更新」会永远看到旧版本。
 
 `.bak` / `.sample` 已进 SKIP，不会把备份文件传上去。

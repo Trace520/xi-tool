@@ -26,7 +26,9 @@
 // 任何一步失败都会打印 GitHub 返回的 message 原文并以 1 退出。
 
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname } from 'node:path'
 import { join, relative, sep } from 'node:path'
 
 const ROOT = process.cwd()
@@ -264,10 +266,37 @@ async function main() {
   // 一旦不同步，用户下的校验文件就跟安装包对不上（1.7.66 就踩过这个坑）。
   const installBuf = readFileSync(join(ROOT, 'dist', 'install.sh'))
   const installSha = createHash('sha256').update(installBuf).digest('hex')
+  // tgz 附件：INSTALL-TERMINAL / README 的「解压安装」路线要下 dsh-go-unrestricted-<版本>.tgz。
+  // 旧版只发 install.sh，走 tgz 的用户必 404 —— 这里现场按 files 白名单打包，解压即得 package/。
+  const { execFileSync } = await import('node:child_process')
+  const tgzName = `dsh-go-unrestricted-${pkg.version}.tgz`
+  const tgzPath = join(ROOT, 'dist', tgzName)
+  try {
+    const packList = collect()
+    // 文档流程是 tar -xzf ... -C /root && cd /root/package → 包内必须带 package/ 顶层。
+    const stage = mkdtempSync(join(tmpdir(), 'xi-pack-'))
+    const pkgDir = join(stage, 'package')
+    mkdirSync(pkgDir, { recursive: true })
+    for (const rel of packList) {
+      const dst = join(pkgDir, rel)
+      mkdirSync(dirname(dst), { recursive: true })
+      copyFileSync(join(ROOT, rel), dst)
+    }
+    execFileSync('tar', ['-czf', tgzPath, '-C', stage, 'package'], { stdio: 'ignore' })
+    rmSync(stage, { recursive: true, force: true })
+  } catch (e) {
+    console.warn(`tgz 打包失败（tgz 安装路线将不可用）：${e.message}`)
+  }
+  const tgzBuf = existsSync(tgzPath) ? readFileSync(tgzPath) : null
   const assets = [
     { name: 'install.sh', body: installBuf },
     { name: 'SHA256SUMS', body: Buffer.from(`${installSha}  install.sh\n`, 'utf8') },
     { name: 'install.sh.sha256', body: Buffer.from(`${installSha}\n`, 'utf8') },
+    ...(tgzBuf ? [
+      { name: tgzName, body: tgzBuf },
+      { name: 'dsh-go-unrestricted.tgz', body: tgzBuf },
+      { name: 'dsh-go-unrestricted.tgz.sha256', body: Buffer.from(`${createHash('sha256').update(tgzBuf).digest('hex')}\n`, 'utf8') },
+    ] : []),
   ]
   try {
     const existing = await call('GET', `/repos/${OWNER}/${REPO}/releases/${release.id}/assets`)
