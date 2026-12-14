@@ -2,9 +2,9 @@
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.78** · **Windows 1.0.3**（2026-12-06）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-xi.2** · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.78（安卓）：**xi工具 + 九版宿主适配 + 推理融合栈** —— 四层推理增强独立开关（thinking-breaker / SyRA / Shortcut / DeepConf）带自动切换（熔断降档 + 复杂度选层），HostBypassProvider quick-check adapter，安全围栏诊断命令，8 个公开技能 + 23 个红队技能；面板按使用习惯保留完整段；安卓宿主从 0.2.2-rc.1 到 0.2.3-alpha.4 全部实测通过。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.7.79-xi.2（安卓）：**xi工具 + 0.3.0 适配 + 液态玻璃面板** —— 兼容 dsh 0.2.2-rc.1 ~ 0.3.0-rc.1；面板三处改 v2 有界玻璃样式、按键玻璃条、标题直接显示版本（一眼看出是否生效）；修掉 shrinkModel 两处结论截断与红队面板 v2 组件降级缺失；拒答重试默认放宽到宽松档。四层推理增强、HostBypassProvider、安全围栏诊断、8 公开 + 23 红队技能保持。详见 [CHANGELOG](CHANGELOG.md)。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
