@@ -11,7 +11,7 @@
 - 项目内容：README 版本头更新到 1.7.79-xi.2。
 
 ## 1.7.79-xi.2 · 面板液态玻璃 + 0.3.0 适配（2026-12-14）
-- 版本升到 `1.7.79-xi.2`；兼容声明放宽到 `<0.4.0-0`，登记 0.3.0-alpha.1 / 0.3.0-rc.1；更新检查仓库改指 `Trace520/xi-tool`（原 `lingsmallcode/dshgo-purge` 已 404）。
+- 版本升到 `1.7.79-xi.2`；兼容声明放宽到 `<0.4.0-0`，登记 0.3.0-alpha.1 / 0.3.0-rc.1；更新检查仓库改指 `Trace520/xi-tool`（原 `Trace520/xi-tool` 已 404）。
 - 面板改液态玻璃：`build.mjs` / `skills.mjs` 根节点用 v2 有界样式 `card:surface + padding + gap + dividers` + 主题强调色（不写任意 CSS，明暗主题都稳）。
 - 修 `lib/panel/index.js` shrinkModel 两处 line 硬截断：`clipKeepTail` 保头保尾，尾部「全通过 / 70/70 已就位」结论不再丢。
 - 整体复核按键逻辑：面板按钮 id 全链路可路由（cmd.copy / config.* / manage.restore.* 等）。
