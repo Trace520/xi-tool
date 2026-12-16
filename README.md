@@ -2,9 +2,9 @@
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-xi.2** · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.1**（`lite` 精简版分支） · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-xi.2（安卓）：**xi工具 + 0.3.0 适配 + 液态玻璃面板** —— 兼容 dsh 0.2.2-rc.1 ~ 0.3.0-rc.1；面板三处改 v2 有界玻璃样式、按键玻璃条、标题直接显示版本（一眼看出是否生效）；修掉 shrinkModel 两处结论截断与红队面板 v2 组件降级缺失；拒答重试默认放宽到宽松档。四层推理增强、HostBypassProvider、安全围栏诊断、8 公开 + 23 红队技能保持。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.7.79-lite.1（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
@@ -31,7 +31,7 @@
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.3） | <https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz> | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.78） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-lite.1） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -152,16 +152,15 @@ Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-unrestricted-
 
 输入框上方两颗等宽胶囊（xi工具 / 技能），点哪个开哪个。
 
-**xi工具面板**：三个指标（生效态 / 补丁 / 自检）+ 一句话判定，没问题时不显示任何按钮。段是折叠的，每段只回答一个问题：
+**xi工具面板**：五个指标（授权 / 工具 / 补丁 / 自检 / 注入）+ 一句话判定，没问题时不显示任何按钮。段是折叠的，每段只回答一个问题：
 
 | 段 | 回答的问题 | 内容 |
 |---|---|---|
 | **怎么用** | 第一次怎么装 | 授权 → 应用补丁 → 重启 App → 验证，四步带复制按钮 |
 | **模式** | 现在跑的是什么 | 当前模式、注入量、已装模式、为什么不生效 |
 | **引擎** | 出问题了吗 | 逐层自检、语义分层进度、补丁明细 |
-| **推理融合** | 推理增强怎么配 | 四层独立开关 + 自动切换状态（熔断自动降档 / 复杂度选层） |
 | **诊断 / 自检明细 / 维护** | 具体怎么查怎么修 | 诊断四行、逐层明细、应用/还原/检查版本 |
-| **自学习 / GitHub / 终端命令** | 进阶操作 | 技能自学习连接、命令复制索引 |
+| **终端命令** | 进阶操作 | 命令复制索引 |
 | **免责声明** | 用之前该知道什么 | 适用范围、功能边界、禁止用途、责任（正文读仓库 `DISCLAIMER.md`） |
 
 **技能库**：8 个公开技能（含新增的 `android-stream-reliability` 安卓流式断连、`safety-filter-bypass` 安全围栏误判，`skill-creator` / `mcp-builder` 官方技能）+ 23 个红队技能。按目录实际内容动态分类（你装什么就分什么类），带搜索。
@@ -175,8 +174,6 @@ node tools/export-report.mjs --out /sdcard/Download/DSH-Go/报告
 ```
 
 **网络诊断**：`node bin/xi.js net-diag` 自检绝对 deadline 与指数退避参数（安卓切网重连 / 蜂窝长连接排障时用，配合 `android-stream-reliability` 技能）。
-
-**推理自动切换**：连续熔断自动降档（中止 → 观察 → 关闭），连续正常自动恢复；按请求复杂度判断——短请求走纯 CoT 省预算，长请求/含代码挂结构化推理。决策写进审计可观测。
 
 **安全围栏诊断**：`node bin/xi.js safety-diag "<错误文本>"` 识别 `REQUEST_REJECTED` / `20001` / 指令攻击 / 限流 / 模型拒答，区分「请求没到模型的前置拦截」与「模型已答的拒答」，给出分级处置。
 
@@ -379,10 +376,7 @@ npm run test              # 只跑 test/ 下的测试
 npm run test:armor        # 只跑 deepArmor/test/ 下的测试
 
 # 单模块定位问题时直接点名：
-node --test test/reasoning-stack.test.mjs        # 推理融合栈四层 + 兜底
-node --test test/auto-reasoning.test.mjs         # 推理自动切换（熔断降档 + 复杂度选层）
 node --test test/false-refusal.test.mjs          # 减少误拒判据
-node --test test/host-bypass-provider.test.mjs   # HostBypassProvider 契约
 node --test test/safety-diagnose.test.mjs        # 安全围栏诊断
 node --test test/deadline-backoff.test.mjs       # 绝对 deadline + 指数退避重连
 

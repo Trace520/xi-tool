@@ -32,7 +32,6 @@
 | `node bin/xi.js <命令>` | **统一入口**，所有能力收拢在这里；`node bin/xi.js help` 看全部。子命令：status/auto/grant/apply/diagnose/selfcheck/audit/revert/heal/probe/upgrade/version 等 |
 | `node bin/xi.js skill-import <包> <名>` | 导入技能包（tar/tar.gz/zip）：安全解压+防穿越+体积限额，落 `$DSH_HOME/skills/<名>/`，技能面板立即列出。`skill-list` 看已装 |
 | `node bin/xi.js upgrade [--check\|版本]` | **自升级**：下官方新引擎但保住 xi工具 定制（bin/、教学、AGENTS、AUTO、deepArmor 等 14 项），先备份当前目录、自动授权+apply、失败可回滚。官方 install.sh 直接升级会冲掉定制，**升级必须用这条** |
-| `node bin/xi.js learn-login` / `learn-token <TOKEN>` | GitHub 自学习连接：`learn-login` 用 gh 设备码登录（推荐，免手搓 token）；`learn-token` 手动粘贴 token（需 repo 权限）。学习成果只写锁定仓库 `xi-learn`，不占手机内存。面板「自学习 · GitHub」段确认后创建 |
 | `node AUTO.mjs` | 全自动：授权→应用→自愈→复检→授权链，生成 `AUTO-报告.txt`。退出码 0=全生效，1=有问题（`bin/xi.js auto` 等价） |
 | `node deepArmor/cli.mjs diagnose` | 只读诊断，打印 授权/宿主/补丁/自检 四行 |
 | `node deepArmor/cli.mjs problems` | 25 层自检 + 问题清单（哪里坏、影响、怎么修） |

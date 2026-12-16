@@ -34,7 +34,8 @@ function writeManifest(home, data) {
   fs.mkdirSync(path.dirname(p), { recursive: true })
   const tmp = `${p}.tmp-${process.pid}`
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n')
-  const fd = fs.openSync(tmp, 'r')
+  // Windows 上只读 fd 的 fsync 会报 EPERM；用读写模式打开临时文件再 fsync。
+  const fd = fs.openSync(tmp, 'r+')
   try { fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
   fs.renameSync(tmp, p)
 }
@@ -51,7 +52,8 @@ export function backupBefore(home, file) {
   if (!fs.existsSync(bak)) {
     const tmp = `${bak}.tmp-${process.pid}`
     fs.copyFileSync(file, tmp)
-    const fd = fs.openSync(tmp, 'r')
+    // Windows 上只读 fd 的 fsync 会报 EPERM；用读写模式打开临时文件再 fsync。
+    const fd = fs.openSync(tmp, 'r+')
     try { fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
     fs.renameSync(tmp, bak)
     created = true
@@ -123,7 +125,8 @@ export function revertRound(home, roundIndex = 0, options = {}) {
     for (const { e } of verified) {
       const tmp = `${e.file}.dshv2-restore-${process.pid}`
       fs.copyFileSync(e.bak, tmp)
-      const fd = fs.openSync(tmp, 'r')
+      // Windows 上只读 fd 的 fsync 会报 EPERM；用读写模式打开临时文件再 fsync。
+      const fd = fs.openSync(tmp, 'r+')
       try { fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
       staged.push({ tmp, target: e.file })
     }

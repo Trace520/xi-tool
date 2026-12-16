@@ -22,7 +22,7 @@ dsh-go 手机 proot / Linux / macOS 均可；Node >= 22.19，零 npm 运行依�
    ```
 
 4. **全量测试**：`npm run test:all`，必须全绿。
-5. **面板 action 精确查表**：新增带后缀的 action（如 `reasoning.on.syra`）必须在 `lib/panel/actions.mjs` 的 `ACTION_IDS` 登记基类，否则点了没反应。
+5. **面板 action 精确查表**：新增带后缀的 action（如 `cmd.copy.status`）必须在 `lib/panel/actions.mjs` 的 `ACTION_IDS` 登记基类，否则点了没反应。
 6. **state 白名单**：新增状态字段必须进 `lib/panel/state.mjs` 的 `writeRuntime` 白名单，否则静默丢值。
 
 ## 提交
