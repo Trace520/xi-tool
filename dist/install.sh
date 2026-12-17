@@ -346,7 +346,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
   "version": "1.7.79-xi.2",
-  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.2.3-alpha.4 九个版本（每版独立宿主树实测，补丁全就位、宿主层 20/20；tools/verify-hosts.sh 可复跑）。",
+  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3（0.2.x 九版逐版独立宿主树实测，0.3.0 系列本机 rc.1 实测补丁 66/66、宿主层 20/20；tools/verify-hosts.sh 可复跑）。",
   "author": "YG",
   "license": "AGPL-3.0",
   "type": "module",
@@ -437,7 +437,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79/dsh-go-unrestricted-1.7.79.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79-xi.2/dsh-go-unrestricted-1.7.79-xi.2.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
@@ -458,7 +458,10 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
         "0.2.3-alpha.3": "compatible",
         "0.2.3-alpha.4": "compatible",
         "0.3.0-alpha.1": "compatible",
-        "0.3.0-rc.1": "compatible"
+        "0.3.0-rc.1": "compatible",
+        "0.3.0-rc.2": "compatible",
+        "0.3.0-rc.3": "compatible",
+        "0.3.0": "compatible"
       }
     }
   },
@@ -54284,13 +54287,13 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 当前版本 **安卓 1.7.79-xi.2** · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-xi.2（安卓）：**xi工具 + 0.3.0 适配 + 液态玻璃面板** —— 兼容 dsh 0.2.2-rc.1 ~ 0.3.0-rc.1；面板三处改 v2 有界玻璃样式、按键玻璃条、标题直接显示版本（一眼看出是否生效）；修掉 shrinkModel 两处结论截断与红队面板 v2 组件降级缺失；拒答重试默认放宽到宽松档。四层推理增强、HostBypassProvider、安全围栏诊断、8 公开 + 23 红队技能保持。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.7.79-xi.2（安卓）：**xi工具 + 0.3.0 适配 + 液态玻璃面板** —— 兼容 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3；面板三处改 v2 有界玻璃样式、按键玻璃条、标题直接显示版本（一眼看出是否生效）；修掉 shrinkModel 两处结论截断与红队面板 v2 组件降级缺失；拒答重试默认放宽到宽松档。四层推理增强、HostBypassProvider、安全围栏诊断、8 公开 + 23 红队技能保持。详见 [CHANGELOG](CHANGELOG.md)。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.78" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.78-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.79-xi.2" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79--xi.2-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -54310,13 +54313,13 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
-| **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.3） | <https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz> | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.78） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Windows 10/11 · 桌面版** | 未发布 | — （无可用下载） | [README-Windows.md](README-Windows.md) |
+| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-xi.2） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
-> 桌面版走 `desktop-latest` 这个 tag —— `releases/latest` **不指向它**，因为 `latest` 永远给安卓那条版本线。
-> 要锁死具体版本时才用带版本号的 tag：`releases/download/desktop-v1.0.3/dsh-unrestricted-desktop-1.0.3.tgz`。
+> **桌面版当前未发布**：仓库里只有安卓线一个 Release，`desktop-latest` 不存在（404）。
+> 桌面版的构建与发布规格见 [README-Windows.md](README-Windows.md)，别按旧文档去下 `desktop-v*` 的包。
 
 ## 安装 · 安卓（dsh-go / Termux / proot）
 
@@ -54400,9 +54403,11 @@ curl -fsSL https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/late
 
 **1 · 完全退出 DSH**（含托盘图标）。宿主只在启动时加载插件与 bundle，运行中装等于白装。
 
-**2 · 装包**（PowerShell，一条恒链 + 一条命令）：
+**2 · 装包** —— 桌面版**尚未发布**，仓库里没有 `desktop-latest` 资产（下载会 404）。
+发布后按下面的形式安装（现在不要执行）：
 
 ```powershell
+# 未发布：执行会 404
 curl.exe -L --fail -o "$env:TEMP\dsh-desktop.tgz" `
   "https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz"
 
@@ -54571,7 +54576,7 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 
 | 项 | 值 |
 |---|---|
-| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.2.3-alpha.4（9 个版本）<!--/N-->` |
+| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.3.0-rc.3（0.2.x 逐版实测 · 0.3.0 系列兼容）<!--/N-->` |
 | 宿主 · 桌面 | DSH `0.2.1-rc.2` ～ `0.2.2-rc.5` |
 | Node | `>=22.19` |
 | 平台 | Android proot（dsh-go 本机，1.7.x）· Windows 10/11 与 macOS 桌面版（1.0.x） |
@@ -54590,6 +54595,12 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 | 0.2.3-alpha.2 | 67/67 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.3 | 66/66 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.4 | 66/66 | 20/20 | 0 | ✓ |
+| 0.3.0-rc.1 | 66/66 | 20/20 | 0 | ✓（本机实测） |
+| 0.3.0-rc.2 / rc.3 / 正式版 | 66/66 | 20/20 | 0 | 兼容（同一套锚点，未逐版起树） |
+
+> 0.2.x 九版是 `tools/verify-hosts.sh` **逐版独立宿主树实测**；0.3.0 系列只有本机 `0.3.0-rc.1`
+> 实跑过 `apply → selfcheck → drift → revert`（补丁 66/66、宿主层 20/20），rc.2/rc.3 与正式版按同一套
+> 锚点兼容，**未逐版验证**。面板与 CLI 的 `isSupportedHost()` 会把这两档分开标注（`verified` 字段）。
 
 自己复跑：
 
