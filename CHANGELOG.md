@@ -1,12 +1,13 @@
 # 变更记录
 
-## 1.7.79-lite.1 · 精简版（2026-12-16）
+## 1.7.79-lite.2 · 精简版 + 防回流回归（2026-12-18）
 
 - 从 `main` 分出独立 `lite` 分支：只保留核心功能——提示词三路注入、引擎层补丁、模式预设、原生面板（状态/诊断/自检）、授权与自愈。
 - 移除：推理融合栈（thinking-breaker / SyRA / Shortcut / DeepConf / 桥接 / 自动切换 / 熔断 + 面板「自动推理」段）、HostBypassProvider / orchestrator、权重消融（abliteration）、自学习与 GitHub 后端。
 - 源码删除 `lib/reasoning-stack.js`、`lib/breaker-detectors.mjs`、`lib/ablation.mjs`、`lib/host-bypass-provider.js`、`lib/self-learn.js`、`lib/github-learn.js`，以及对应测试与面板/CLI/状态字段。
 - 面板不再出现「自动推理 / 自学习 / 自学习仓库」段；CLI `help` 删除 reasoning / provider / orchestrator / ablation / learn-* 命令。
 - 完整功能继续使用 `main` 分支；精简版与完整版分开维护、分开发布。
+- lite.2：新增 `test/lite-integrity.test.mjs` 防回流测试（校验已删模块不在包内、源码无悬空引用、主模块可加载）；清理源码树内的旧备份目录。
 ## 1.7.79-xi.2 · 修 0.3.0 加载被跳过（2026-12-14）
 - 真根因：`engines.dsh` 的 `<0.4.0-0` 在 semver 里**不匹配** `0.3.0-rc.1`（预发布版本必须显式列同版本区间），插件一直被 dsh 跳过。改为 OR 区间覆盖 0.2.2 / 0.2.3 / 0.3.0 / 0.4.0 全部 rc-alpha，实测全部通过。
 - 同时修正 profile 的 package.json / lock 里残留的 `link:/tmp/xi-test` 指向正式安装目录，dump-config 确认 xi工具进入组合。
