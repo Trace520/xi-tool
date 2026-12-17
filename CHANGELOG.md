@@ -1,5 +1,13 @@
 # 变更记录
 
+## 1.7.79-xi.2 · 需求强度层（4 条疯狂提示词）入注入链（2026-12-14）
+- 来源：抖音视频「给 AI 提需求别太客气！4 条疯狂提示词，直接逼出顶级」的方法论（逐字文案取不到：抖音网页需登录、手机被停操作）；按其核心——用硬约束把产出标准顶到上限——落成正式注入层。
+- 新增 `lib/demand-max.js`：四条强约束（①世界级标准 ②禁止平庸与骑墙 ③自我博弈 ④可验收具体度），中英双语按模型家族/locale 切换，≤700 字。与 `prompt-layers.js` 格式锁互补：格式锁管"回复长什么样"，本层管"要做到什么水准"。
+- `lib/index.js` 三档全接：full 档在 `getInjectText()` 里把本层接在格式锁之后（`config.demandMax === false` 可关）；digest / minimal 档在摘要头部各加一行强度约束，避免走摘要档的会话享受不到。
+- AGENTS.md 兜底块（第三路注入）新增 `DEMAND INTENSITY` 段，四条强约束逐条写入，插件通道失效时仍能兜住。
+- 新增 `test/demand-max.test.mjs` 5 项；全量 `npm test` 161/161 通过（原 156 + 新 5）。插件检查器检查通过（仅既有对比度提示，无新增结构错误）。
+- 已同步到运行时插件 `/root/.dsh/dsh-go/plugins/dsh-go-unrestricted/lib/`（index.js + demand-max.js），改动前均留 `.bak-demand-max-*` 备份。重开 App 生效。
+
 ## 1.7.79-xi.2 · 修 0.3.0 加载被跳过（2026-12-14）
 - 真根因：`engines.dsh` 的 `<0.4.0-0` 在 semver 里**不匹配** `0.3.0-rc.1`（预发布版本必须显式列同版本区间），插件一直被 dsh 跳过。改为 OR 区间覆盖 0.2.2 / 0.2.3 / 0.3.0 / 0.4.0 全部 rc-alpha，实测全部通过。
 - 同时修正 profile 的 package.json / lock 里残留的 `link:/tmp/xi-test` 指向正式安装目录，dump-config 确认 xi工具进入组合。
