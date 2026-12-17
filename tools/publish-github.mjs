@@ -26,7 +26,7 @@
 // 任何一步失败都会打印 GitHub 返回的 message 原文并以 1 退出。
 
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname } from 'node:path'
 import { join, relative, sep } from 'node:path'
