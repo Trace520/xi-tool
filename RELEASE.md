@@ -1,113 +1,75 @@
-# 发布到 GitHub
+# 发布说明
 
-这台机器上没有 `git`（`dsh` 的运行环境也没装），所以发布不走 `git push`，走 **GitHub REST API**：
-`tools/publish-github.mjs` 用 fetch 逐文件 base64 上传、建 tag、建 Release、再把 `dist/install.sh` 挂成附件。
+本仓库两条分支分开维护，发布边界不同。发布前先看 [LITE.md](LITE.md) 的分流表。
 
-## 发布目标（写死，别记错）
+## 分支与发布目标
 
-| 项 | 值 |
-|---
+| 项 | `main`（完整版） | `lite`（精简版） |
+|---|---|---|
+| 版本 | `1.7.79-xi.N` | `1.7.79-lite.N` |
+| 仓库 | `Trace520/xi-tool` | 同仓库，`lite` 分支 |
+| 手机端产物 | Release `latest` 的 `install.sh` | 分支内 `dist/install.sh`（raw 直取） |
+| 桌面端产物 | `desktop-latest` 的 `dsh-unrestricted-desktop.tgz` | 不构建 |
+| 更新检查 | `releases/latest` | 不走更新检查（手动覆盖源码） |
 
-## 一次发布
+**当前 GitHub Releases 只有安卓 `v1.7.79-xi.2` 一个；`desktop-latest` 尚未发布（返回 404）。**
+lite 不发布独立 Release，`releases/latest` 装回的是完整版——不要在 lite 文档或脚本里指向它。
+
+## 发布前必做
 
 ```bash
-|---|
-| 仓库 | `Trace520/xi-tool`（`publish-github.mjs` 的默认值） |
-| owner | 从 token 的 `/user` 自动取（应与仓库 owner 一致） |
-| 更新检查读的 | 同一个仓库的 `releases/latest` |
+node tools/make-installer.mjs     # 从 lib/ 重建 dist/install.sh（改过源码就必须跑）
+node tools/verify-installer.mjs   # 期望：OK：N 个文件逐字节一致，脚本骨架完好
+node --test --test-isolation=none test/lite-integrity.test.mjs
+```
 
-**不要**发到 `smallCoding1/dsh-go-unrestricted`——那只是早期的源码 remote，`update-check.js`
-不读它，发过去用户永远看不到更新。
+`make-installer.mjs` 用递归扫 `lib/**`、`deepArmor/**`、`bin/**`、`presets/**` 生成内嵌脚本，不用手写文件清单；
+`test/lite-integrity.test.mjs` 拦截已删模块回流、悬空引用、安装源串回完整版、版本元数据不一致。
 
-**`DISCLAIMER.md` 必须在 `make-installer.mjs` 的 FILES 里。** 面板的「首次使用」段运行时读它，
-不打包进去的话，装完的人打开面板只会看到「未能读取 DISCLAIMER.md」。
+## 推送（当前环境有 git）
 
----
+```bash
+git -C <仓库目录> status --short
+git -C <仓库目录> add -A
+git -C <仓库目录> commit -m "chore(lite): 版本说明"
+git -C <仓库目录> push origin lite:lite
+```
 
-# 0. token：本机存在 ~/.dsh/github-token.env（本机保存的发布账号）
-set -a; source ~/.dsh/github-token.env; set +a
+Windows 上若 git 报 `SEC_E_NO_CREDENTIALS`，用 OpenSSL 后端 + 凭据管理器取 token：
 
-# 1. 先在本地把安装器重新生成一遍（改过 lib/ 就必须重跑，install.sh 内嵌了所有文件）
-node tools/make-installer.mjs
-node tools/verify-installer.mjs     # 期望：OK：N 个文件逐字节一致…
+```powershell
+$exe = 'C:\Program Files\Git\ucrt64\bin\git-credential-manager.exe'
+$tok = (("protocol=https`nhost=github.com`n`n" | & $exe get | Where-Object { $_ -like 'password=*' }).Substring(9)
+$b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("Trace520:$tok"))
+git -c credential.helper= -c http.sslBackend=openssl `
+    -c http.extraHeader="Authorization: Basic $b64" push origin lite:lite
+```
 
-# 2. 看一眼要传什么，不写远端
-node tools/publish-github.mjs --tag v1.x.y --dry-run
+token 只在当前进程环境变量里，不落盘。凭据来自本机已保存的 Git 凭据管理器，不再往文档里写明文 token。
 
-# 3. 真发（默认目标已固定为 Trace520/xi-tool，不用再传 --repo）
+## 没有 git 时（API 备选）
+
+`tools/publish-github.mjs` 用 fetch 逐文件 base64 上传、建 tag、建 Release：
+
+```bash
+node tools/publish-github.mjs --tag v1.x.y --dry-run     # 先看要传什么
 node tools/publish-github.mjs --tag v1.x.y --message "1.x.y · 一句话"
 ```
 
-**发布目标只有一个**：`Trace520/xi-tool`。这与 `lib/panel/update-check.js` 里读的
-release 地址必须一致——发到别的仓库，用户点「检查更新」会永远看到旧版本。
+默认目标 `Trace520/xi-tool`，与 `lib/panel/update-check.js` 读的地址一致；发到别的仓库，「检查更新」永远看不到新版。
+脚本按 tag 幂等：文件一致就跳过、tag 存在就复用、附件已挂就跳过。
 
-`.bak` / `.sample` 已进 SKIP，不会把备份文件传上去。
+## 文件边界
 
-Windows PowerShell 里：
+- 进包：`lib/**`、`deepArmor/**`、`bin/**`、`presets/**`、`skills-public/**`、`dist/install.sh`，以及根目录文档与 `LITE.md`
+- 不进包：`_backup-*/`（已加 `.gitignore`）、`*.bak`、`*.tmp`、`*.tgz`
+- 面板「首次使用」段运行时读 `DISCLAIMER.md`，必须在安装器 FILES 里
 
-```powershell
-$env:Path = "C:\Users\A1799\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin;" + $env:Path
-$env:GITHUB_TOKEN = "ghp_xxxxxxxx"
-node tools\publish-github.mjs
-```
-
-## token 要什么权限
-
-| 类型 | 需要的权限 |
-| --- | --- |
-| classic PAT | `repo`（公开仓库也要，因为要建仓库 + 建 release） |
-| fine-grained PAT | `Contents: Read and write`、`Administration: Read and write`（建仓库用）、`Metadata: Read`（自动带上） |
-
-token 只在本进程里用，不落盘、不写进任何文件。
-
-## 常用参数
+## 手机端装法
 
 ```bash
-node tools/publish-github.mjs --repo my-fork --private
-node tools/publish-github.mjs --tag v1.3.4 --message "hotfix: #74 锚点"
-node tools/publish-github.mjs --owner someoneelse     # 默认从 token 的 /user 取
+# 从 lite 分支 raw 源取（含全部分支源码，不会装回完整版）
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 ```
 
-幂等：仓库在就复用、文件内容一致就跳过、Release 同 tag 存在就复用、`install.sh` 附件已挂就跳过。
-所以改完代码重跑一次就是增量更新，不会产生重复 tag。
-
-## 发什么、不发什么
-
-`tools/publish-github.mjs` 的 `INCLUDE_DIRS` / `INCLUDE_FILES` 就是白名单，当前 65 个文件 / 约 1.4 MB：
-
-- `lib/**`（33）、`presets/**`（三套模板 + anchor-gate）、`test/**`、`tools/**`
-- `package.json`、`cordis.patch.yml`（71 KB，生成的）、`README.md`、`CHANGELOG.md`、`LICENSE`、`.gitignore`、`install-presets.sh`
-- `dist/install.sh`（657 KB，手机端只要这一个文件）
-
-不进仓库的：`tutorial/`、根目录那两个教程 zip、`dist/*.zip|docx|pdf`、`_reports/`、`_*.mjs` 临时脚本（`.gitignore` 里也挡了一层）。
-
-## 手机端装法（Release 说明里写的就是这段）
-
-```bash
-cp /sdcard/Download/install.sh /root/ && cd /root && bash install.sh
-bash /root/.dsh/dsh-go/plugins/dsh-go-unrestricted/install-presets.sh --force
-```
-
-装完彻底关掉 dsh-go 再打开；面板在「对话详情 → 插件」页签、全部功能页、或输入框上方胶囊行最后一枚「插件」。
-
-## 没有 git 时的备选
-
-1. **网页拖拽**：GitHub 仓库页 → Add file → Upload files → 把 `dist/dsh-go-unrestricted-1.3.3.zip` 解压后拖进去（一次能传 100 个文件，65 个够）。
-2. **curl + API**（分步版）：
-
-```bash
-# 建仓库
-curl -sS -X POST https://api.github.com/user/repos \
-  -H "Authorization: Bearer $GITHUB_TOKEN" \
-  -H "Accept: application/vnd.github+json" \
-  -d '{"name":"dsh-go-unrestricted","description":"xi工具：DSH 直通引擎与原生面板","private":false}'
-
-# 传一个文件
-CONTENT=$(base64 -w0 README.md)
-curl -sS -X PUT https://api.github.com/repos/OWNER/dsh-go-unrestricted/contents/README.md \
-  -H "Authorization: Bearer $GITHUB_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d "{\"message\":\"add README\",\"content\":\"$CONTENT\",\"branch\":\"main\"}"
-```
-
-3. **装个 git 再说**：`winget install --id Git.Git -e` 或下载 MinGit 便携包解压到 `D:\dsh\_git\mingit`，然后把 `cmd` 目录加进 PATH。本机实测从 GitHub Releases 下 MinGit（45 MB）速度只有 ~6 KB/s，两小时都下不完，所以当前选的是 API 路线。国内网络可以换 `https://mirrors.tuna.tsinghua.edu.cn/github-release/git-for-windows/git/` 或 npmmirror 的 git 镜像。
+旧文档里的 `releases/latest/download/install.sh` 已全部替换；`test/lite-integrity.test.mjs` 第 6 项会拦截它复活。

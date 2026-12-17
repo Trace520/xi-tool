@@ -1,5 +1,11 @@
 # 变更记录
 
+## 1.7.79-lite.5 · 终端指令与文档排版（2026-12-18）
+- 终端：CLI 帮助 29 条与 switch 实现 29 条逐项对齐，6 份文档引用的 16 个子命令全部有实现，无死命令、无未登记命令。
+- 文件：package files / exports / bin / 安装器清单全部指向存在的文件，安装器 139 文件逐字节一致。
+- 排版：重写 RELEASE.md（原表格跑进代码块、说"没有 git"、仓库名与文件大小全部过时），README 新增「文档地图」按分支 + 平台分流，修复 教学.md / AGENTS.md 里与 lite 冲突的 upgrade 说明，回退版本改占位符。
+- 回归测试第 7 项：校验所有 md 内链存在、代码块配平、README 只有一个一级标题。
+
 ## 1.7.79-lite.4 · 两端分流核对（2026-12-18）
 - 手机端：README / INSTALL-TERMINAL 的所有安装命令改从 `lite` 分支 raw 源取 `install.sh`，杜绝从 `releases/latest` 拉回完整版；README 徽章与恒链表同步指向 lite 分支。
 - 桌面端：核实 GitHub Releases 仅有安卓 `v1.7.79-xi.2`，`desktop-latest` 返回 404（尚未发布）。README-Windows 与 README.md 统一到 `1.0.6` 并明确标注恒链未发布、size/sha 留空，删除 README 里与 README-Windows 冲突的 `dsh plugin add` 安装命令，改用自带 `install-dshgo.ps1`。

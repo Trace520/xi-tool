@@ -31,7 +31,7 @@
 | `node bin/xi.js probe-new` / `probe-judge "回复"` | 运行时探针：生成 nonce→发给模型→看是否原样回显，**端到端证明注入到模型**（装了没用的终极判据） |
 | `node bin/xi.js <命令>` | **统一入口**，所有能力收拢在这里；`node bin/xi.js help` 看全部。子命令：status/auto/grant/apply/diagnose/selfcheck/audit/revert/heal/probe/upgrade/version 等 |
 | `node bin/xi.js skill-import <包> <名>` | 导入技能包（tar/tar.gz/zip）：安全解压+防穿越+体积限额，落 `$DSH_HOME/skills/<名>/`，技能面板立即列出。`skill-list` 看已装 |
-| `node bin/xi.js upgrade [--check\|版本]` | **自升级**：下官方新引擎但保住 xi工具 定制（bin/、教学、AGENTS、AUTO、deepArmor 等 14 项），先备份当前目录、自动授权+apply、失败可回滚。官方 install.sh 直接升级会冲掉定制，**升级必须用这条** |
+| `node bin/xi.js upgrade [--check\|版本]` | **完整版自升级**：下官方新引擎但保住 xi工具 定制。**lite 分支不要用**——它会拉 `releases/latest` 装回完整版；lite 更新请覆盖 `lite` 分支源码或重跑仓库内 `install.sh` |
 | `node AUTO.mjs` | 全自动：授权→应用→自愈→复检→授权链，生成 `AUTO-报告.txt`。退出码 0=全生效，1=有问题（`bin/xi.js auto` 等价） |
 | `node deepArmor/cli.mjs diagnose` | 只读诊断，打印 授权/宿主/补丁/自检 四行 |
 | `node deepArmor/cli.mjs problems` | 25 层自检 + 问题清单（哪里坏、影响、怎么修） |

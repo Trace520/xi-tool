@@ -345,7 +345,7 @@ echo "→ 写入 $DIR"
 cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.4",
+  "version": "1.7.79-lite.5",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -47962,7 +47962,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-lite.4'))
+      .catch(() => console.log('xi工具 1.7.79-lite.5'))
     break
   case 'help':
   case '--help':
@@ -50541,7 +50541,7 @@ cat > "$DIR/LITE.md" <<'__DSHGO__DIR_LITE_MD__'
 |---|---|---|
 | 本分支产物 | `dist/install.sh`（内嵌全部源码，含本页） | **不构建**；桌面发行物属 `main` 分支 |
 | 安装源 | `raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh` | `desktop-latest` Release（**当前 404，尚未发布**） |
-| 当前版本 | `1.7.79-lite.4`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
+| 当前版本 | `1.7.79-lite.5`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
 | 升级方式 | 覆盖 lite 分支源码 / 重跑仓库内 install.sh | 重跑包内 `install-dshgo.ps1`，**不要**用 `dsh plugin add` |
 | 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 恒链未发布；旧 `dsh plugin add` 会把 profile 留半成品 |
 
@@ -50563,15 +50563,15 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.4**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.5**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.4（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
+> 1.7.79-lite.5（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
 > Windows 桌面版：引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。**lite 分支不发布桌面包**，桌面发行物以 `main` 分支的 `desktop-latest` Release 为准（当前该 Release 在 GitHub 上尚不存在，链接会 404，详见 [README-Windows.md](README-Windows.md)）。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.4" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.5" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -50592,7 +50592,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.6） | 见 [README-Windows.md](README-Windows.md)（lite 分支不发布桌面包） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.4，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.5，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -50759,7 +50759,7 @@ node tools/export-report.mjs --out /sdcard/Download/DSH-Go/报告
 curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 
 # 回退到指定版本
-curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash -s -- --rollback 1.7.68
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash -s -- --rollback <已备份版本>
 
 # 卸载（保留你的会话与工作区）
 curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash -s -- --uninstall
@@ -50841,6 +50841,29 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 ```
 
 `verify-installer.mjs` 会逐个比对内嵌文件与磁盘文件、检查脚本骨架配平（if/case/loop）与 CRLF，任一项不过就报错；`verify-hosts.sh` 用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰真实树。
+
+---
+
+## 文档地图 · 先分清看哪份
+
+| 文档 | 什么时候看 | 归属 |
+|---|---|---|
+| [LITE.md](LITE.md) | 想知道 lite 和完整版差在哪、两端怎么升级 | **lite** |
+| [README.md](README.md)（本页） | 安装入口、面板长什么样、四层结构 | 两端通用 |
+| [README-Windows.md](README-Windows.md) | 桌面端安装、解封 `app.asar`、报错排查 | 桌面 |
+| [教学.md](教学.md) | 人看的完整新手步骤 | 两端通用 |
+| [INSTALL-TERMINAL.md](INSTALL-TERMINAL.md) | 纯命令行安装、离线搬运 | 手机端为主 |
+| [INSTALL-CHECK.md](INSTALL-CHECK.md) | 装完没用时的人读诊断清单 | 手机端 |
+| [AGENTS.md](AGENTS.md) | AI 帮装/帮修时读的安装与命令说明 | 两端通用 |
+| [RELEASE.md](RELEASE.md) | 维护者发布、推送、分支边界 | 维护者 |
+| [CHANGELOG.md](CHANGELOG.md) | 每个版本改了什么（lite 条目在最上面） | 两端 |
+| [VERSIONS.json](VERSIONS.json) | 机器可读的版本/恒链/校验值 | 两端 |
+| [DISCLAIMER.md](DISCLAIMER.md) | 使用说明全文、授权前置条款 | 两端 |
+| [SECURITY.md](SECURITY.md) / [CONTRIBUTING.md](CONTRIBUTING.md) | 安全说明 / 贡献规范 | 维护者 |
+| [DESIGN-CONSENT.md](DESIGN-CONSENT.md) / [LEGAL-CN.md](LEGAL-CN.md) | 授权设计 / 法律条文 | 参考 |
+
+**先按分支看**：本页是 `lite` 精简版；完整功能在 [`main`](https://github.com/Trace520/xi-tool/tree/main)。
+**再按平台看**：手机端看本页 + INSTALL-TERMINAL；桌面端看 README-Windows。
 
 ---
 

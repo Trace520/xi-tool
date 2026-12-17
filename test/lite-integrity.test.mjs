@@ -86,6 +86,28 @@ test('6) 手机端安装源指向 lite，桌面端状态诚实标注', async () 
   assert.ok(lite.includes('两端各自的现状'), 'LITE.md 应讲清两端状态')
 })
 
+test('7) 文档排版与链接完整：地图链接存在、代码块配平、只有一个 H1', () => {
+  const issues = []
+  for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith('.md'))) {
+    const txt = fs.readFileSync(path.join(ROOT, f), 'utf8')
+    for (const m of txt.matchAll(/\]\(([^)#]+\.md)\)/g)) {
+      if (!fs.existsSync(path.join(ROOT, m[1]))) issues.push(`${f} 死链: ${m[1]}`)
+    }
+    // 只认行首围栏；历史正文里提到的 ` ``` ` 是说明文字，不算代码块
+    const fences = txt.split(/\r?\n/).filter((l) => /^```/.test(l.trim())).length
+    if (fences % 2) issues.push(`${f} 代码块未闭合`)
+  }
+  const rd = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
+  let inCode = false
+  const h1 = []
+  for (const l of rd.split(/\r?\n/)) {
+    if (l.startsWith('```')) { inCode = !inCode; continue }
+    if (!inCode && /^# /.test(l)) h1.push(l)
+  }
+  if (h1.length !== 1) issues.push(`README 一级标题应为 1 个，实际 ${h1.length}`)
+  assert.deepEqual(issues, [], `文档问题: ${issues.join(' | ')}`)
+})
+
 function pkgVersion() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version
 }
