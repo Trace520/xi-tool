@@ -21979,24 +21979,38 @@ export function buildView(state, caps, panelId = 'purge', limits = PANEL_LIMITS)
     ]
   }
   let view = treeOf(id, safe, sections)
-  if (!assertBudget(view, budgetLimits).ok) {
+
+  // I1 修复（不变量：buildView 返回的视图必须本身就在预算内）：
+  // 预算门禁不能只看 adapt 之前的 view —— adaptView 把 accordion/tabs 摊平时，
+  // 每个 item.label 会变成一个真实 text 节点（adaptView 的 label 分支），节点数
+  // 会增加「items 数」。旧代码门禁过的是 pre-adapt 树，返回的却是 post-adapt 树，
+  // 反例：32 个 accordion × 2 item → pre 97 节点达标、post 161 节点超限。
+  // 修法：门禁作用于「最终要返回的 view」（adapt 之后），超限就降级重来。
+  const finalCaps = id === 'purge-lite'
+    // 精简版固定 V1 白名单（必须含 actions，否则按钮被 adaptView 丢弃成只读死面板），
+    // 让桌面端与手机端逐字节一致。
+    ? { ...(caps ?? {}), components: [...V1_COMPONENTS] }
+    : caps
+  const renderFinal = (v) => adaptView(v, finalCaps)
+
+  if (!assertBudget(renderFinal(view), budgetLimits).ok) {
     try {
-      view = treeOf(id, safe, degrade(id, safe, sections, budgetLimits))
+      const degraded = degrade(id, safe, sections, budgetLimits)
+      const degradedFinal = renderFinal(treeOf(id, safe, degraded))
+      if (assertBudget(degradedFinal, budgetLimits).ok) {
+        return degradedFinal
+      }
     } catch {
-      view = treeOf(id, { engine: {}, selfcheck: {}, presets: {}, errors: [] }, [
-        section('状态', [calloutNode('面板视图超出预算且降级失败，请用终端。', 'warn')], { critical: true }),
-      ])
+      /* 落到下面的最小安全兜底 */
     }
+    // 降级后仍超限（或降级抛错）：返回最小安全视图，绝不吐出超限树给宿主。
+    return renderFinal(treeOf(id, { engine: {}, selfcheck: {}, presets: {}, errors: [] }, [
+      section('状态', [calloutNode('面板视图超出预算，已折叠；明细请用终端查看：node bin/xi.js status', 'warn')], {
+        critical: true,
+      }),
+    ]))
   }
-  // 精简版强制按「同一套 V1 组件」渲染：视图本身已是纯 v1 节点，但 adaptView 在
-  // 桌面端 (components 齐全) 与手机端 (components=[]) 对 list/keyValue/actions 的
-  // 处理不同，会两端不一致。固定成 V1 白名单让两端逐字节相同。
-  // 注意：白名单必须含 actions——它是 v1 组件，授权/应用补丁/切档按钮全靠它；
-  // 传空数组会让 adaptView 把 actions 当不支持组件丢弃，精简版就变成只读的死面板。
-  if (id === 'purge-lite') {
-    return adaptView(view, { ...(caps ?? {}), components: [...V1_COMPONENTS] })
-  }
-  return adaptView(view, caps)
+  return renderFinal(view)
 }
 
 /** 面板视图的预算实测数字（测试与报告用）。 */
