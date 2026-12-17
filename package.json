@@ -167,6 +167,19 @@
             "features"
           ],
           "presentation": "sheet"
+        },
+        {
+          "id": "purge-lite",
+          "title": {
+            "zh": "xi工具·精简",
+            "en": "xi Tool Lite"
+          },
+          "icon": "summary",
+          "placement": [
+            "session.tab",
+            "features"
+          ],
+          "presentation": "sheet"
         }
       ],
       "composer.tools": [
