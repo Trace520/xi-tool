@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.7.79-lite.6 · 兼容性对齐与面板精简（2026-12-18）
+- 兼容性：selfcheck 的 QUALIFIED_HOST_VERSIONS 补齐 0.3.0-alpha.1 / 0.3.0-rc.1，HOST_SUPPORT_LINE 与 README 兼容表同步到 11 版；修掉 runtime 把 0.3.0 误判为「宿主不支持」的矛盾（package/VERSIONS 早已声明支持）。
+- 面板精简：删管理段「规则集」只读说明、维护段与模式段重复的「注入档位」行；节点 71→69、字节 6962→6745，核心段不变。
+- 回归测试第 8 项：校验 selfcheck 白名单 / package dshReleases / VERSIONS verified 三处一致，0.3.0 判为支持、超范围仍如实报不支持。
+
 ## 1.7.79-lite.5 · 终端指令与文档排版（2026-12-18）
 - 终端：CLI 帮助 29 条与 switch 实现 29 条逐项对齐，6 份文档引用的 16 个子命令全部有实现，无死命令、无未登记命令。
 - 文件：package files / exports / bin / 安装器清单全部指向存在的文件，安装器 139 文件逐字节一致。

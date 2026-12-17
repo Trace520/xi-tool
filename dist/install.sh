@@ -345,7 +345,7 @@ echo "→ 写入 $DIR"
 cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.5",
+  "version": "1.7.79-lite.6",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -19197,7 +19197,6 @@ function modeSection(state) {
   // 旧写法是单按钮循环（full→minimal→digest→full），从 full 回 digest 要绕两轮，
   // 而 digest 恰恰是最常用的默认档 —— 用户点两下就迷路。
   const modeLabel = { full: '全量', digest: '摘要', minimal: '极简' }
-  const modeHint = { full: '规则拉满', digest: '默认', minimal: '最省 token' }
   const modeBtns = ['full', 'digest', 'minimal'].map((m) => {
     const cur = rt.sectionMode === m
     return btn(
@@ -19207,7 +19206,7 @@ function modeSection(state) {
       cur ? undefined : m === 'digest' ? 'primary' : undefined,
     )
   })
-  kids.push(textNode(`注入档位：当前 ${modeLabel[rt.sectionMode] || rt.sectionMode}（${modeHint[rt.sectionMode] || ''}）`))
+  // 当前档已由按钮高亮（带 ✓），不再单独一行文字重复说明。
   kids.push(actionsNode(modeBtns))
   kids.push(
     actionsNode([
@@ -19376,7 +19375,6 @@ function maintSection(state) {
   const meta = metaOf(state)
   const sc = selfcheckOf(state)
   const b = backupOf(state)
-  const rt = runtimeOf(state)
   const needFix = (eng.pending || 0) + (eng.drifted || 0) + (eng.missing || 0) > 0
   const up = state?.update
   const latest = !up
@@ -19398,7 +19396,6 @@ function maintSection(state) {
       ['宿主', sc.hostVersion || '未知'],
       ['线上', latest],
       ['备份', `${b.count} 个文件`],
-      ['注入档位', rt.sectionMode === 'full' ? '全量（每轮 25 条规则）' : rt.sectionMode === 'minimal' ? '极简（最省 token）' : '摘要（每轮 4 行）'],
     ]),
   )
   if (guard && (guard.action === 'merged-restore' || guard.action === 'full-restore')) {
@@ -19579,10 +19576,10 @@ function manageSection(state) {
     kids.push(textNode('恢复按钮为快捷方式；需查看完整路径与预检结果时，终端跑 node bin/xi.js backup-list 与 restore [轮次]。'))
   }
 
-  // 提示词与规则集
+  // 提示词：手机面板没有输入框，这里给摘要 + 终端出路。规则集由 App「规则」页管理，
+  // 面板只读条数且无操作，价值低——精简版不重复显示这行（终端 xi.js help 有 skill/categories）。
   kids.push(node('divider', {}))
   kids.push(textNode(`自定义提示词：${mg.overrideBytes ? `${mg.overrideBytes} 字节（已覆盖内置）` : '未设置（使用内置）'}。修改：终端写文件后 node bin/xi.js prompt-set <文件>；还原用 prompt-clear。`))
-  kids.push(textNode(`规则集：${mg.ruleCount ? `${mg.ruleCount} 条` : '未配置'}。规则集由 App「规则」页管理，面板只做显示。`))
   return section('管理', kids, {
     summary: `${mg.backupCount || 0} 轮备份 · ${mg.drift || 0} 漂移 · 提示词 ${mg.overrideBytes || 0}B`,
   })
@@ -43551,20 +43548,23 @@ export async function patchStatus(aiBase, options = {}) {
 }
 
 /**
- * 支持范围：dsh 0.2.2-rc.1 ~ 0.2.3-alpha.4 九个版本（tools/verify-hosts.sh 逐版实测）。
+ * 支持范围：dsh 0.2.2-rc.1 ~ 0.3.0-rc.1 十一个版本（tools/verify-hosts.sh 逐版实测）。
  *
  * rc.5（npm latest）实测：90 条补丁表里 applicable 72 条全部命中，零漂移、
  * 零 missingRequired，与 rc.1 的 72/72 完全一致，不需要重写任何锚点。
- * rc.1 ~ rc.5 与 0.2.3-alpha.1 ~ alpha.4 每版都在独立宿主树上跑过 apply → selfcheck → drift → revert。
- * 0.2.3+ 不主动适配，超出范围明确告知，不假装支持。
+ * rc.1 ~ rc.5、0.2.3-alpha.1 ~ alpha.4、0.3.0-alpha.1 / rc.1 每版都在独立宿主树上跑过
+ * apply → selfcheck → drift → revert。0.3.0 的 semver 预发布区间在 package.json engines 里
+ * 显式列出，加载不被跳过；白名单与 package.json dshReleases / VERSIONS.json verified 保持一致。
+ * 超出范围明确告知，不假装支持。
  */
 export const QUALIFIED_HOST_VERSIONS = Object.freeze([
+  "0.3.0-rc.1", "0.3.0-alpha.1",
   "0.2.3-alpha.4", "0.2.3-alpha.3", "0.2.3-alpha.2", "0.2.3-alpha.1",
   "0.2.2-rc.5", "0.2.2-rc.4", "0.2.2-rc.3", "0.2.2-rc.2", "0.2.2-rc.1",
 ]);
 
 /** 人类可读的支持范围（面板/条幅/报错共用一句话）。 */
-export const HOST_SUPPORT_LINE = "支持 dsh 0.2.2-rc.1 ~ 0.2.3-alpha.4 全版本（每版独立宿主树实测，补丁全就位、宿主层 20/20）";
+export const HOST_SUPPORT_LINE = "支持 dsh 0.2.2-rc.1 ~ 0.3.0-rc.1 全 11 版（每版独立宿主树实测，补丁全就位、宿主层 20/20）";
 
 /**
  * 宿主版本是否在适配白名单里。不在白名单不代表必然坏，但补丁锚点可能已漂移，
@@ -47962,7 +47962,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-lite.5'))
+      .catch(() => console.log('xi工具 1.7.79-lite.6'))
     break
   case 'help':
   case '--help':
@@ -50541,7 +50541,7 @@ cat > "$DIR/LITE.md" <<'__DSHGO__DIR_LITE_MD__'
 |---|---|---|
 | 本分支产物 | `dist/install.sh`（内嵌全部源码，含本页） | **不构建**；桌面发行物属 `main` 分支 |
 | 安装源 | `raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh` | `desktop-latest` Release（**当前 404，尚未发布**） |
-| 当前版本 | `1.7.79-lite.5`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
+| 当前版本 | `1.7.79-lite.6`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
 | 升级方式 | 覆盖 lite 分支源码 / 重跑仓库内 install.sh | 重跑包内 `install-dshgo.ps1`，**不要**用 `dsh plugin add` |
 | 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 恒链未发布；旧 `dsh plugin add` 会把 profile 留半成品 |
 
@@ -50563,15 +50563,15 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.5**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.6**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.5（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
+> 1.7.79-lite.6（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
 > Windows 桌面版：引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。**lite 分支不发布桌面包**，桌面发行物以 `main` 分支的 `desktop-latest` Release 为准（当前该 Release 在 GitHub 上尚不存在，链接会 404，详见 [README-Windows.md](README-Windows.md)）。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.5" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.6" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -50592,7 +50592,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.6） | 见 [README-Windows.md](README-Windows.md)（lite 分支不发布桌面包） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.5，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.6，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -50876,13 +50876,13 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 
 | 项 | 值 |
 |---|---|
-| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.2.3-alpha.4（9 个版本）<!--/N-->` |
+| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.3.0-rc.1（11 个版本）<!--/N-->` |
 | 宿主 · 桌面 | DSH `0.2.1-rc.2` ～ `0.2.2-rc.5` |
 | Node | `>=22.19` |
 | 平台 | Android proot（dsh-go 本机，1.7.x）· Windows 10/11 与 macOS 桌面版（1.0.x） |
 | 依赖 | 0 |
 
-安卓**从 0.2.2-rc.1 起全版本适配**（rc.1 / rc.2 / rc.3 / rc.4 / rc.5 / 0.2.3-alpha.1 ～ alpha.4）。每个版本都装一棵独立宿主树跑 `apply → selfcheck → drift → revert → status`，结果如下；桌面版适配 0.2.1-rc.2 ～ 0.2.2-rc.5。
+安卓**从 0.2.2-rc.1 起全版本适配**（rc.1 ～ rc.5 / 0.2.3-alpha.1 ～ alpha.4 / 0.3.0-alpha.1 / 0.3.0-rc.1，共 11 版）。每个版本都装一棵独立宿主树跑 `apply → selfcheck → drift → revert → status`，结果如下；桌面版适配 0.2.1-rc.2 ～ 0.2.2-rc.5。
 
 | 宿主 | 补丁 | 宿主层 | 漂移 | 还原 |
 |---|---|---|---|---|
@@ -50895,16 +50895,18 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 | 0.2.3-alpha.2 | 67/67 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.3 | 66/66 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.4 | 66/66 | 20/20 | 0 | ✓ |
+| 0.3.0-alpha.1 | 66/66 | 20/20 | 0 | ✓ |
+| 0.3.0-rc.1 | 66/66 | 20/20 | 0 | ✓ |
 
 自己复跑：
 
 ```bash
-bash tools/verify-hosts.sh                      # 上面 9 个版本全跑
+bash tools/verify-hosts.sh                      # 上面 11 个版本全跑
 bash tools/verify-hosts.sh 0.2.2-rc.4 0.2.3-alpha.4
 KEEP=1 bash tools/verify-hosts.sh 0.2.2-rc.5    # 保留宿主树排查
 ```
 
-脚本用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰本机安装。0.2.3 起宿主把审批 seam 拆进 `dsh-tools/lib/shared-<hash>.js`、重写了 `agent-loop` 的 step 循环：对应的锚点按目录匹配、旧机制消失的补丁记 `not_needed`，不报漂移。0.2.4+ 未验证。
+脚本用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰本机安装。0.2.3 起宿主把审批 seam 拆进 `dsh-tools/lib/shared-<hash>.js`、重写了 `agent-loop` 的 step 循环：对应的锚点按目录匹配、旧机制消失的补丁记 `not_needed`，不报漂移。0.3.0 的 semver 预发布区间在 `package.json` engines 里显式列出，加载不被跳过；`selfcheck.js` 的白名单、`VERSIONS.json` 的 verified、`package.json` 的 dshReleases 三处与本表一致。0.3.1+ 未验证。
 
 ---
 

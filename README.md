@@ -2,15 +2,15 @@
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.5**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.6**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.5（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
+> 1.7.79-lite.6（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
 > Windows 桌面版：引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。**lite 分支不发布桌面包**，桌面发行物以 `main` 分支的 `desktop-latest` Release 为准（当前该 Release 在 GitHub 上尚不存在，链接会 404，详见 [README-Windows.md](README-Windows.md)）。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.5" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.6" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -31,7 +31,7 @@
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.6） | 见 [README-Windows.md](README-Windows.md)（lite 分支不发布桌面包） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.5，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.6，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -315,13 +315,13 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 
 | 项 | 值 |
 |---|---|
-| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.2.3-alpha.4（9 个版本）<!--/N-->` |
+| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.3.0-rc.1（11 个版本）<!--/N-->` |
 | 宿主 · 桌面 | DSH `0.2.1-rc.2` ～ `0.2.2-rc.5` |
 | Node | `>=22.19` |
 | 平台 | Android proot（dsh-go 本机，1.7.x）· Windows 10/11 与 macOS 桌面版（1.0.x） |
 | 依赖 | 0 |
 
-安卓**从 0.2.2-rc.1 起全版本适配**（rc.1 / rc.2 / rc.3 / rc.4 / rc.5 / 0.2.3-alpha.1 ～ alpha.4）。每个版本都装一棵独立宿主树跑 `apply → selfcheck → drift → revert → status`，结果如下；桌面版适配 0.2.1-rc.2 ～ 0.2.2-rc.5。
+安卓**从 0.2.2-rc.1 起全版本适配**（rc.1 ～ rc.5 / 0.2.3-alpha.1 ～ alpha.4 / 0.3.0-alpha.1 / 0.3.0-rc.1，共 11 版）。每个版本都装一棵独立宿主树跑 `apply → selfcheck → drift → revert → status`，结果如下；桌面版适配 0.2.1-rc.2 ～ 0.2.2-rc.5。
 
 | 宿主 | 补丁 | 宿主层 | 漂移 | 还原 |
 |---|---|---|---|---|
@@ -334,16 +334,18 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 | 0.2.3-alpha.2 | 67/67 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.3 | 66/66 | 20/20 | 0 | ✓ |
 | 0.2.3-alpha.4 | 66/66 | 20/20 | 0 | ✓ |
+| 0.3.0-alpha.1 | 66/66 | 20/20 | 0 | ✓ |
+| 0.3.0-rc.1 | 66/66 | 20/20 | 0 | ✓ |
 
 自己复跑：
 
 ```bash
-bash tools/verify-hosts.sh                      # 上面 9 个版本全跑
+bash tools/verify-hosts.sh                      # 上面 11 个版本全跑
 bash tools/verify-hosts.sh 0.2.2-rc.4 0.2.3-alpha.4
 KEEP=1 bash tools/verify-hosts.sh 0.2.2-rc.5    # 保留宿主树排查
 ```
 
-脚本用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰本机安装。0.2.3 起宿主把审批 seam 拆进 `dsh-tools/lib/shared-<hash>.js`、重写了 `agent-loop` 的 step 循环：对应的锚点按目录匹配、旧机制消失的补丁记 `not_needed`，不报漂移。0.2.4+ 未验证。
+脚本用 `/tmp/yg-host-matrix/` 的临时宿主与独立 `DSH_HOME`，不碰本机安装。0.2.3 起宿主把审批 seam 拆进 `dsh-tools/lib/shared-<hash>.js`、重写了 `agent-loop` 的 step 循环：对应的锚点按目录匹配、旧机制消失的补丁记 `not_needed`，不报漂移。0.3.0 的 semver 预发布区间在 `package.json` engines 里显式列出，加载不被跳过；`selfcheck.js` 的白名单、`VERSIONS.json` 的 verified、`package.json` 的 dshReleases 三处与本表一致。0.3.1+ 未验证。
 
 ---
 

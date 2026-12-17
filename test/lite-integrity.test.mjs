@@ -86,6 +86,23 @@ test('6) 手机端安装源指向 lite，桌面端状态诚实标注', async () 
   assert.ok(lite.includes('两端各自的现状'), 'LITE.md 应讲清两端状态')
 })
 
+test('8) 宿主兼容声明三处一致：selfcheck 白名单 / package dshReleases / VERSIONS verified', async () => {
+  const { pathToFileURL } = await import('node:url')
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+  const vers = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSIONS.json'), 'utf8'))
+  const scm = await import(pathToFileURL(path.join(ROOT, 'lib', 'selfcheck.js')).href)
+  const white = [...scm.QUALIFIED_HOST_VERSIONS].sort()
+  const releases = Object.keys(pkg.dsh.compatibility.dshReleases).sort()
+  const verified = [...vers.android.host.verified].sort()
+  assert.deepEqual(white, releases, 'selfcheck 白名单必须与 package dshReleases 一致')
+  assert.deepEqual(white, verified, 'selfcheck 白名单必须与 VERSIONS verified 一致')
+  assert.match(scm.HOST_SUPPORT_LINE, /0\.3\.0-rc\.1/, '支持范围文案必须含 0.3.0-rc.1')
+  // 0.3.0 必须被判为支持（手机端可能是 0.3.0，面板不得误报不兼容）
+  assert.equal(scm.isSupportedHost('0.3.0-rc.1').supported, true)
+  assert.equal(scm.isSupportedHost('0.3.0-alpha.1').supported, true)
+  assert.equal(scm.isSupportedHost('0.9.9').supported, false, '超范围仍须如实报不支持')
+})
+
 test('7) 文档排版与链接完整：地图链接存在、代码块配平、只有一个 H1', () => {
   const issues = []
   for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith('.md'))) {
