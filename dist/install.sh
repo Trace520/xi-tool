@@ -345,7 +345,7 @@ echo "→ 写入 $DIR"
 cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.7",
+  "version": "1.7.79-lite.8",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -412,13 +412,15 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     "lib/zip-extract.js",
     "lib/skill-import.js",
     "tools/rea-mcp-proxy.mjs",
-    "tools/craft-mcp-proxy.mjs"
+    "tools/craft-mcp-proxy.mjs",
+    "tools/install-desktop-local.mjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "check": "node ../dshgo-doc/sdk/plugin-kit/bin/check.mjs . --load --lang zh",
     "test:armor": "node --test deepArmor/test/*.test.mjs",
-    "test:all": "node --test test/*.test.mjs deepArmor/test/*.test.mjs"
+    "test:all": "node --test test/*.test.mjs deepArmor/test/*.test.mjs",
+    "install:desktop-local": "node tools/install-desktop-local.mjs"
   },
   "dsh": {
     "bundle": {
@@ -47962,7 +47964,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-lite.7'))
+      .catch(() => console.log('xi工具 1.7.79-lite.8'))
     break
   case 'help':
   case '--help':
@@ -50541,9 +50543,9 @@ cat > "$DIR/LITE.md" <<'__DSHGO__DIR_LITE_MD__'
 |---|---|---|
 | 本分支产物 | `dist/install.sh`（内嵌全部源码，含本页） | **不构建**；桌面发行物属 `main` 分支 |
 | 安装源 | `raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh` | `desktop-latest` Release（**当前 404，尚未发布**） |
-| 当前版本 | `1.7.79-lite.7`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
+| 当前版本 | `1.7.79-lite.8`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
 | 升级方式 | 覆盖 lite 分支源码 / 重跑仓库内 install.sh | 重跑包内 `install-dshgo.ps1`，**不要**用 `dsh plugin add` |
-| 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 恒链未发布；旧 `dsh plugin add` 会把 profile 留半成品 |
+| 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 上游 `desktop-latest` 已 404、npm 无此包；改用仓库内 `tools/install-desktop-local.mjs` 装成本地包（`file:D:/dsh/local-packages/...`），GUI 不再查 registry |
 
 版本号在 README.md、README-Windows.md、VERSIONS.json、CLI fallback 四处由 `test/lite-integrity.test.mjs` 交叉校验；桌面恒链状态以 GitHub Releases 实际返回为准，文档不编造已发布版本。
 
@@ -50563,15 +50565,15 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.7**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.8**（`lite` 精简版分支） · **Windows 桌面端（见下方本地包说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.7（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
+> 1.7.79-lite.8（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
 > Windows 桌面版：引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。**lite 分支不发布桌面包**，桌面发行物以 `main` 分支的 `desktop-latest` Release 为准（当前该 Release 在 GitHub 上尚不存在，链接会 404，详见 [README-Windows.md](README-Windows.md)）。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.7" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.8" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -50592,7 +50594,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.6） | 见 [README-Windows.md](README-Windows.md)（lite 分支不发布桌面包） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.7，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.8，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -50681,27 +50683,24 @@ curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Trace520/xi-too
 
 **1 · 完全退出 DSH**（含托盘图标）。宿主只在启动时加载插件与 bundle，运行中装等于白装。
 
-**2 · 装包**（PowerShell）：先按 [README-Windows.md](README-Windows.md) 的恒链下载 tgz，再用包内自带的 `install-dshgo.ps1` 安装。**不要用 `dsh plugin --profile desktop add`** —— pnpm 会把 profile 留在半成品状态，导致 DSH 打不开。当前 `desktop-latest` Release 尚未发布，恒链会 404；桌面发行物以 `main` 分支实际发布为准。
+**2 · 装包（本地包，绕开 registry 404）**：`dsh-unrestricted-desktop` 从未发布到 npm，上游 `desktop-latest` 也已 404，GUI 里按包名安装/更新必然报 `ERR_PNPM_FETCH_404`。直接用仓库脚本装成本地包：
 
 ```powershell
-curl.exe -L --fail -o "$env:TEMP\dsh-desktop.tgz" `
-  "https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz"
-
-$d = "$env:TEMP\dshgo-install"
-Remove-Item $d -Recurse -Force -EA SilentlyContinue
-New-Item -ItemType Directory -Force $d | Out-Null
-tar.exe -xf "$env:TEMP\dsh-desktop.tgz" -C $d
-powershell -NoProfile -ExecutionPolicy Bypass -File "$d\package\install-dshgo.ps1" -Tgz "$env:TEMP\dsh-desktop.tgz" -Force
+# 在 lite 分支仓库目录执行；本机 DSH_HOME 是 D:\dsh，默认是 %USERPROFILE%\.dsh
+node tools\install-desktop-local.mjs --home D:\dsh --profile desktop
 ```
 
-> `desktop-latest` 当前返回 404（桌面 Release 尚未发布），上面这条链在发布前跑不通。包发布后按此执行即可：不需要 `dsh` CLI、不需要管理员权限，也不走 pnpm。
+脚本把仓库源码复制到 `D:\dsh\local-packages\dsh-unrestricted-desktop`，备份 profile 清单后把依赖改成绝对 `file:` 路径，宿主便不再查 registry（GUI 会显示该插件为本地包、不可在线更新；以后更新请重拉 lite 分支后重跑脚本）。`--dry-run` 只预览。
 
-**3 · 重开 DSH** → 设置 → 插件，能翻到 `dsh-unrestricted-desktop` 就装上了；面板标题写着「插件 1.0.6 · 宿主 a.b.c-rc.n」（桌面包以实际 Release 为准）。
+**不要用 `dsh plugin --profile desktop add`** —— pnpm 会把 profile 留在半成品状态，导致 DSH 打不开。
+
+**3 · 重开 DSH** → 设置 → 插件，能翻到 `dsh-unrestricted-desktop` 就装上了；面板顶部显示的是包内实际版本（lite 分支为 `1.7.79-lite.N`，不是 1.0.6）。
 
 装完不看退出码，直接看文件是否在位：
 
 ```powershell
-Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-unrestricted-desktop\lib\index.js"
+Test-Path "D:\dsh\local-packages\dsh-unrestricted-desktop\lib\index.js"
+Test-Path "D:\dsh\profiles\desktop\node_modules\dsh-unrestricted-desktop\lib\index.js"
 ```
 
 **4 · 解封 `app.asar`**：桌面宿主是 sealed `resources\app.asar`，补丁要改写里面的文件。面板「维护」段 →「一键解封」→ 自动重启一次；判定是 `resources\app\` 与 `resources\app.asar.bak` 同时存在。
@@ -50985,7 +50984,6 @@ bash tools/verify-hosts.sh    # 9 个宿主版本矩阵（可选，耗时较长�
 ## 许可
 
 AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表与部分实现源自 [dsh-purge-community](https://github.com/kingcharleslzy-ai/dsh-purge)（Copyright © 2026 小杨），按其 MIT 许可使用——版权声明与许可全文见 [NOTICE](NOTICE) 与 [docs/third-party/DSH-PURGE-MIT-LICENSE.txt](docs/third-party/DSH-PURGE-MIT-LICENSE.txt)。每条改动的来源与理由记在 [CHANGELOG](CHANGELOG.md) 与源码注释里。
-
 __DSHGO__DIR_README_MD__
 
 cat > "$DIR/DISCLAIMER.md" <<'__DSHGO__DIR_DISCLAIMER_MD__'

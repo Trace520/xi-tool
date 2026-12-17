@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.7.79-lite.8 · 桌面端本地包安装（修 registry 404）（2026-12-18）
+- 根因：桌面包名 `dsh-unrestricted-desktop` 从未发布到 npm，上游 `desktop-latest` Release 也返回 404；profile 依赖写成裸版本号 `1.0.6` 时，DSH 插件管理器按 registry 查 `pnpm view` 必报 `ERR_PNPM_FETCH_404`。
+- 新增 `tools/install-desktop-local.mjs`：把仓库源码复制到 `DSH_HOME/local-packages/dsh-unrestricted-desktop`，备份 profile 清单，将依赖改为绝对 `file:` 路径并确保 bundles 含该包名；宿主解析为本地 path 后不再询问 registry。支持 --home/--profile/--source/--dry-run，重复执行幂等。
+- README.md / README-Windows.md 桌面安装改为本地包流程，旧在线恒链标注失效保留备查；新增 test/desktop-local-install.test.mjs 4 项回归。
+
 ## 1.7.79-lite.7 · 面板按钮全链路审计（2026-12-18）
 - 逐一核对面板：UI 发出的 13 类 action 全部有 dispatch 处理分支，无死按钮；cmd.copy 12 个 key、config.retries/sectionMode、manage.restore 后缀动作均有实现；面板 id（purge/redteam/skills）与 package.json 声明完全一致。
 - 四种 state（空 / 全 null / 异常 / 满）下 buildView 均正常渲染、预算内、按钮数合理；composer.tools 的 panel 字段与 composer.actions 的 bridge.on 两套机制核对无误。

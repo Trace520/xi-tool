@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.7",
+  "version": "1.7.79-lite.8",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -67,13 +67,15 @@
     "lib/zip-extract.js",
     "lib/skill-import.js",
     "tools/rea-mcp-proxy.mjs",
-    "tools/craft-mcp-proxy.mjs"
+    "tools/craft-mcp-proxy.mjs",
+    "tools/install-desktop-local.mjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "check": "node ../dshgo-doc/sdk/plugin-kit/bin/check.mjs . --load --lang zh",
     "test:armor": "node --test deepArmor/test/*.test.mjs",
-    "test:all": "node --test test/*.test.mjs deepArmor/test/*.test.mjs"
+    "test:all": "node --test test/*.test.mjs deepArmor/test/*.test.mjs",
+    "install:desktop-local": "node tools/install-desktop-local.mjs"
   },
   "dsh": {
     "bundle": {

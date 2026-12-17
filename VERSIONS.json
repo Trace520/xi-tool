@@ -4,7 +4,7 @@
     "updated":  "2026-12-18",
     "android":  {
                     "line":  "1.7.x",
-                    "version":  "1.7.79-lite.7",
+                    "version":  "1.7.79-lite.8",
                     "released":  "2026-12-18",
                     "channel":  "stable-lite",
                     "release_tag":  "lite",

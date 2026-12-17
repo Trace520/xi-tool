@@ -31,7 +31,30 @@ https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestr
 
 > `releases/latest` **不指向桌面版** —— 它永远给安卓那条版本线（1.7.x）。桌面版只认 `desktop-latest`。
 >
+> **当前状态（2026-12-18）**：上游 `lingsmallcode/dshgo-purge` 的 `desktop-latest` 已返回 404，npm 上也没有 `dsh-unrestricted-desktop` 包。GUI 里按包名安装/更新会报 `ERR_PNPM_FETCH_404`。**仓库已带修复脚本** `tools/install-desktop-local.mjs`：把仓库源码复制到 `DSH_HOME\local-packages\dsh-unrestricted-desktop`，并把 profile 依赖改成绝对 `file:` 路径，宿主不再查询 registry。见下方「可用安装」。
+>
 > **当前状态**：本仓库 GitHub Releases 仅有安卓 `v1.7.79-xi.2`，`desktop-latest` 尚未发布（直连返回 404）。上表恒链为预留地址，发布前不可用；`lite` 分支也不构建桌面包。桌面端请以 `main` 分支实际发布的资产与其 `SHA256SUMS` 为准。
+
+---
+
+## 可用安装 · 本地包（推荐，绕开 registry 404）
+
+GUI 的「安装/更新」把 `dsh-unrestricted-desktop` 当 npm 包查 registry，但该包从未发布到 npm，所以必然 404。仓库里的 `tools/install-desktop-local.mjs` 直接把源码装成本地包，不改宿主代码、不伪造 npm 包。
+
+```powershell
+# 1. 完全退出 DSH（含托盘图标）
+# 2. 在 lite 分支仓库目录执行（本机 DSH_HOME 是 D:\dsh；默认则是 %USERPROFILE%\.dsh）
+node tools\install-desktop-local.mjs --home D:\dsh --profile desktop
+
+# 3. 重新打开 DSH
+```
+
+脚本做三件事：把仓库源码复制到 `D:\dsh\local-packages\dsh-unrestricted-desktop`；备份 profile 清单后把依赖 `dsh-unrestricted-desktop` 改成 `file:D:/dsh/local-packages/dsh-unrestricted-desktop`；确保 `dsh.profile.bundles` 含该包名（不重复）。
+
+- `--dry-run` 只打印计划不写盘；`--source <目录>` 指定别的插件包；`--profile <名字>` 默认 `desktop`。
+- 先看 `package.json` 里是否已被旧操作写成裸版本号（如 `"1.0.6"`）；脚本会自动改掉。
+- 之后 GUI 会把这个插件当本地包、显示不可通过 registry 更新；以后更新请重新拉 `lite` 分支后**重跑本脚本**，不要点 GUI 的升级。
+- 原 profile 清单备份在同目录 `package.json.bak-local-<时间>`，要还原就改名回去。
 
 ---
 
@@ -51,7 +74,7 @@ https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestr
 
 托盘图标右键 → 退出。只关窗口不算：宿主只在启动时读 profile 与 bundle，进程还在，下次启动就会用旧清单。
 
-### 2 · 一条命令（推荐）
+### 2 · 旧版在线安装（已失效，保留备查）
 
 PowerShell 或 cmd 都行，粘这一整条：
 
@@ -70,7 +93,7 @@ https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/download/deskto
 https://gh-proxy.com/https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz
 ```
 
-### 3 · 手动装（已有 tgz）
+### 3 · 旧版手动装（需已有 tgz）
 
 解压后跑安装器，把 tgz 路径传给它：
 

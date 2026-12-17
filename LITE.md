@@ -26,9 +26,9 @@
 |---|---|---|
 | 本分支产物 | `dist/install.sh`（内嵌全部源码，含本页） | **不构建**；桌面发行物属 `main` 分支 |
 | 安装源 | `raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh` | `desktop-latest` Release（**当前 404，尚未发布**） |
-| 当前版本 | `1.7.79-lite.7`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
+| 当前版本 | `1.7.79-lite.8`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
 | 升级方式 | 覆盖 lite 分支源码 / 重跑仓库内 install.sh | 重跑包内 `install-dshgo.ps1`，**不要**用 `dsh plugin add` |
-| 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 恒链未发布；旧 `dsh plugin add` 会把 profile 留半成品 |
+| 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 上游 `desktop-latest` 已 404、npm 无此包；改用仓库内 `tools/install-desktop-local.mjs` 装成本地包（`file:D:/dsh/local-packages/...`），GUI 不再查 registry |
 
 版本号在 README.md、README-Windows.md、VERSIONS.json、CLI fallback 四处由 `test/lite-integrity.test.mjs` 交叉校验；桌面恒链状态以 GitHub Releases 实际返回为准，文档不编造已发布版本。
 
