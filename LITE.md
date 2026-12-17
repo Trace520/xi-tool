@@ -20,6 +20,18 @@
 - `package.json` 的 `dsh.install.tarball` 已改为 `lite` 分支源码、非 tarball 优先，正常安装不会串版；如手工指定安装包，务必确认包名/版本含 `lite`。
 - `VERSIONS.json` 的 android 段指向本分支版本；`size` / `sha256` 留空表示需按源码重新打包后再算校验值。
 
+## 两端各自的现状（逐一核对）
+
+| | 手机端（安卓 / dsh-go） | 桌面端（Windows / macOS） |
+|---|---|---|
+| 本分支产物 | `dist/install.sh`（内嵌全部源码，含本页） | **不构建**；桌面发行物属 `main` 分支 |
+| 安装源 | `raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh` | `desktop-latest` Release（**当前 404，尚未发布**） |
+| 当前版本 | `1.7.79-lite.4`（package / VERSIONS / 文档一致） | 清单写 `1.0.6`，以实际 Release 包内 package.json 为准 |
+| 升级方式 | 覆盖 lite 分支源码 / 重跑仓库内 install.sh | 重跑包内 `install-dshgo.ps1`，**不要**用 `dsh plugin add` |
+| 常见坑 | 从 `releases/latest` 下载会装回完整版（已改 lite raw 源） | 恒链未发布；旧 `dsh plugin add` 会把 profile 留半成品 |
+
+版本号在 README.md、README-Windows.md、VERSIONS.json、CLI fallback 四处由 `test/lite-integrity.test.mjs` 交叉校验；桌面恒链状态以 GitHub Releases 实际返回为准，文档不编造已发布版本。
+
 ## 验证
 
 ```bash

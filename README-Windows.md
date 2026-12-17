@@ -2,11 +2,11 @@
 
 **DSH 开发工具箱 · 桌面版** —— 和安卓那份同一个仓库，另一份发行物：包名 `dsh-unrestricted-desktop`，版本线 **1.0.x**。
 
-当前版本 **1.0.5**（2026-12-08）· 换掉了整条安装链路：不再走 pnpm，只用 Windows 自带的 PowerShell 与 tar · 校验值见 Release 里的 `SHA256SUMS`
+当前版本 **1.0.6**（见下方状态）· 换掉了整条安装链路：不再走 pnpm，只用 Windows 自带的 PowerShell 与 tar · 校验值见 Release 里的 `SHA256SUMS`
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/releases/tag/desktop-latest"><img alt="Windows 10/11 · macOS" src="https://img.shields.io/badge/Windows-10%2F11%20%C2%B7%20macOS-4B67B4?style=flat-square&logo=windows11&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/tag/desktop-latest"><img alt="桌面版 1.0.5" src="https://img.shields.io/badge/%E6%A1%8C%E9%9D%A2%E7%89%88-1.0.5-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/releases/tag/desktop-latest"><img alt="桌面版 1.0.6" src="https://img.shields.io/badge/%E6%A1%8C%E9%9D%A2%E7%89%88-1.0.6-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -23,13 +23,15 @@ https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestr
 | 项 | 值 |
 |---|---|
 | Release tag | `desktop-latest` —— tag 不动、资产名不动，只换内容 |
-| 资产 | `dsh-unrestricted-desktop.tgz`（1,289,919 字节） |
+| 资产 | `dsh-unrestricted-desktop.tgz`（大小以实际 Release 资产为准） |
 | SHA-256 | 见同 Release 的 [`SHA256SUMS`](https://github.com/Trace520/xi-tool/releases/download/desktop-latest/SHA256SUMS)（每次发版都会变，别背数字） |
-| 锁死版本 | `releases/download/desktop-v1.0.5/dsh-unrestricted-desktop-1.0.5.tgz` |
+| 锁死版本 | `releases/download/desktop-v1.0.6/dsh-unrestricted-desktop-1.0.6.tgz`（需先发布） |
 | 机器可读清单 | [VERSIONS.json](VERSIONS.json) |
 | 完整文档 | 本页；安卓看 [README.md](README.md) |
 
 > `releases/latest` **不指向桌面版** —— 它永远给安卓那条版本线（1.7.x）。桌面版只认 `desktop-latest`。
+>
+> **当前状态**：本仓库 GitHub Releases 仅有安卓 `v1.7.79-xi.2`，`desktop-latest` 尚未发布（直连返回 404）。上表恒链为预留地址，发布前不可用；`lite` 分支也不构建桌面包。桌面端请以 `main` 分支实际发布的资产与其 `SHA256SUMS` 为准。
 
 ---
 
@@ -80,7 +82,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<解压目录>\package\inst
 
 ### 4 · 重开 DSH
 
-设置 → 插件，能翻到 `dsh-unrestricted-desktop`；面板顶部显示 `插件 1.0.5`。
+设置 → 插件，能翻到 `dsh-unrestricted-desktop`；面板顶部显示 `插件 1.0.6`。
 
 ### 5 · 解封 `app.asar`
 
@@ -157,7 +159,7 @@ $rep = Get-Content "$home\dsh-go-unrestricted\engine-report.json" -Raw | Convert
 
 版本号出现在三处，任选其一：
 
-1. 面板顶部：「插件 1.0.5 · 宿主 a.b.c-rc.n」
+1. 面板顶部：「插件 1.0.6 · 宿主 a.b.c-rc.n」
 2. `%USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-unrestricted-desktop\package.json` 的 `version`
 3. 设置 → 插件 里的条目
 
@@ -192,7 +194,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<解压目录>\package\inst
 | 装完设置里没有插件 | DSH 没完全退出，或没重开 | 托盘图标也退出，再启动一次 |
 | 面板在，但补丁「未就位」 | `app.asar` 还没解封 | 面板「维护」→ 一键解封 → 自动重启 |
 | `applied < total` | 宿主版本不在适配区间，或有文件被官方更新器换掉 | 看面板「引擎」段哪一层红；必要时先还原再重装 |
-| 打开面板只见「未能读取 DISCLAIMER.md」 | 装的是残缺包（早期构建） | 用恒链重下 1.0.5 |
+| 打开面板只见「未能读取 DISCLAIMER.md」 | 装的是残缺包（早期构建） | 用恒链重下对应版本 |
 
 ---
 

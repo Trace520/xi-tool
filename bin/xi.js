@@ -322,7 +322,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-lite.3'))
+      .catch(() => console.log('xi工具 1.7.79-lite.4'))
     break
   case 'help':
   case '--help':

@@ -2,15 +2,15 @@
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.3**（`lite` 精简版分支） · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.4**（`lite` 精简版分支） · **Windows 1.0.6（见下方桌面端说明）**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.3（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
+> 1.7.79-lite.4（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
-> 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
+> Windows 桌面版：引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。**lite 分支不发布桌面包**，桌面发行物以 `main` 分支的 `desktop-latest` Release 为准（当前该 Release 在 GitHub 上尚不存在，链接会 404，详见 [README-Windows.md](README-Windows.md)）。
 
 <p align="center">
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.79-lite.3" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="版本 v1.7.79-lite.4" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="下载 install.sh" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-install.sh-4B67B4?style=for-the-badge&logo=gnubash&logoColor=white&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/tree/lite"><img alt="下载 install.sh" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-install.sh-4B67B4?style=for-the-badge&logo=gnubash&logoColor=white&labelColor=2B3245"></a>
 </p>
 
 
@@ -30,13 +30,13 @@
 
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
-| **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.3） | <https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz> | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-lite.3） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.6） | 见 [README-Windows.md](README-Windows.md)（lite 分支不发布桌面包） | [README-Windows.md](README-Windows.md) |
+| **Android · dsh-go / proot** | `install.sh`（1.7.79-lite.4，内嵌全部分支源码） | <https://github.com/Trace520/xi-tool/tree/lite> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
-> 桌面版走 `desktop-latest` 这个 tag —— `releases/latest` **不指向它**，因为 `latest` 永远给安卓那条版本线。
-> 要锁死具体版本时才用带版本号的 tag：`releases/download/desktop-v1.0.3/dsh-unrestricted-desktop-1.0.3.tgz`。
+> 桌面版走 `desktop-latest` 这个 tag —— `releases/latest` **不指向它**，因为 `latest` 永远给安卓那条版本线。当前仓库只有安卓 `v1.7.79-xi.2` 一个 Release，`desktop-latest` 尚未发布，桌面恒链暂为预留。
+> 要锁死具体版本时才用带版本号的 tag：`releases/download/desktop-v1.0.6/dsh-unrestricted-desktop-1.0.6.tgz`（同样需先发布）。
 
 ## 安装 · 安卓（dsh-go / Termux / proot）
 
@@ -45,9 +45,9 @@
 ```bash
 python3 -c "
 import urllib.request as u, sys
-for x in ['https://github.com/Trace520/xi-tool/releases/latest/download/install.sh',
-          'https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/latest/download/install.sh',
-          'https://ghfast.top/https://github.com/Trace520/xi-tool/releases/latest/download/install.sh']:
+for x in ['https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh',
+          'https://ghproxy.net/https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh',
+          'https://ghfast.top/https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh']:
     try:
         d=u.urlopen(x,timeout=60).read().decode()
         if d.startswith('#!'): sys.stdout.write(d); break
@@ -60,7 +60,7 @@ else: sys.exit('三个源都失败，检查网络')
 把安装脚本下到 `/root/install.sh`（下载后可以先 `cat` 看，再执行），适合想先看脚本、或 `| bash` 被拦的情况。
 
 ```bash
-node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})" && cd /root && bash install.sh
+node -e "fetch('https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})" && cd /root && bash install.sh
 ```
 
 <details>
@@ -78,7 +78,7 @@ node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/ins
 <summary>我有 curl，想用短的那条</summary>
 
 ```bash
-curl -fsSL https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 ```
 
 </details>
@@ -87,7 +87,7 @@ curl -fsSL https://github.com/Trace520/xi-tool/releases/latest/download/install.
 <summary>GitHub 打不开？用镜像（同一份脚本）</summary>
 
 ```bash
-curl -fsSL https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 ```
 
 没有 curl 时，把主命令里三个 URL 的顺序倒过来（镜像在前）再跑，效果相同。
@@ -109,7 +109,7 @@ curl -fsSL https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/late
 <summary>GitHub 慢？用镜像</summary>
 
 ```bash
-curl -fsSL https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 ```
 
 </details>
@@ -120,20 +120,24 @@ curl -fsSL https://ghproxy.net/https://github.com/Trace520/xi-tool/releases/late
 
 **1 · 完全退出 DSH**（含托盘图标）。宿主只在启动时加载插件与 bundle，运行中装等于白装。
 
-**2 · 装包**（PowerShell，一条恒链 + 一条命令）：
+**2 · 装包**（PowerShell）：先按 [README-Windows.md](README-Windows.md) 的恒链下载 tgz，再用包内自带的 `install-dshgo.ps1` 安装。**不要用 `dsh plugin --profile desktop add`** —— pnpm 会把 profile 留在半成品状态，导致 DSH 打不开。当前 `desktop-latest` Release 尚未发布，恒链会 404；桌面发行物以 `main` 分支实际发布为准。
 
 ```powershell
 curl.exe -L --fail -o "$env:TEMP\dsh-desktop.tgz" `
   "https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz"
 
-dsh plugin --profile desktop add "$env:TEMP\dsh-desktop.tgz"
+$d = "$env:TEMP\dshgo-install"
+Remove-Item $d -Recurse -Force -EA SilentlyContinue
+New-Item -ItemType Directory -Force $d | Out-Null
+tar.exe -xf "$env:TEMP\dsh-desktop.tgz" -C $d
+powershell -NoProfile -ExecutionPolicy Bypass -File "$d\package\install-dshgo.ps1" -Tgz "$env:TEMP\dsh-desktop.tgz" -Force
 ```
 
-`--profile desktop` 必须夹在 `plugin` 与 `add` 中间，`add` 与路径之间必须有空格 —— 错一个位置，`dsh` 会把它当插件名去 npm 找，然后 404。
+> `desktop-latest` 当前返回 404（桌面 Release 尚未发布），上面这条链在发布前跑不通。包发布后按此执行即可：不需要 `dsh` CLI、不需要管理员权限，也不走 pnpm。
 
-**3 · 重开 DSH** → 设置 → 插件，能翻到 `dsh-unrestricted-desktop` 就装上了；面板标题写着「插件 1.0.3 · 宿主 a.b.c-rc.n」。
+**3 · 重开 DSH** → 设置 → 插件，能翻到 `dsh-unrestricted-desktop` 就装上了；面板标题写着「插件 1.0.6 · 宿主 a.b.c-rc.n」（桌面包以实际 Release 为准）。
 
-报 `ERR_PNPM_IGNORED_BUILDS` 不算失败（只是依赖的 build 脚本被忽略，包已经写进去），不看退出码，直接看文件：
+装完不看退出码，直接看文件是否在位：
 
 ```powershell
 Test-Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-unrestricted-desktop\lib\index.js"
@@ -191,13 +195,13 @@ node tools/export-report.mjs --out /sdcard/Download/DSH-Go/报告
 
 ```bash
 # 升级（旧版自动进 versions/，可回退）
-curl -fsSL https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash
 
 # 回退到指定版本
-curl -fsSL https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash -s -- --rollback 1.7.68
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash -s -- --rollback 1.7.68
 
 # 卸载（保留你的会话与工作区）
-curl -fsSL https://github.com/Trace520/xi-tool/releases/latest/download/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh | bash -s -- --uninstall
 ```
 
 Windows 升级就是重跑上面的「安装 · Windows」第 2 步（同一条恒链）；卸载与引擎层还原见 [README-Windows.md](README-Windows.md#卸载与还原)。

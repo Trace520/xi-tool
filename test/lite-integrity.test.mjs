@@ -65,3 +65,27 @@ test('5) 版本元数据一致：package / VERSIONS / tarball 不指向完整版
   assert.equal(compareVersions('1.7.79', pkg.version), 0, 'lite 后缀不参与主版本比较')
   assert.equal(compareVersions('1.7.80', pkg.version), 1, '真新版本仍上报')
 })
+
+test('6) 手机端安装源指向 lite，桌面端状态诚实标注', async () => {
+  const rd = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
+  const term = fs.readFileSync(path.join(ROOT, 'INSTALL-TERMINAL.md'), 'utf8')
+  const win = fs.readFileSync(path.join(ROOT, 'README-Windows.md'), 'utf8')
+  const lite = fs.readFileSync(path.join(ROOT, 'LITE.md'), 'utf8')
+  const vers = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSIONS.json'), 'utf8'))
+  // 手机端：任何安装命令都不得再从 releases/latest 拉完整版脚本
+  for (const [name, txt] of [['README.md', rd], ['INSTALL-TERMINAL.md', term]]) {
+    assert.ok(!txt.includes('releases/latest/download/install.sh'), `${name} 不得从 releases/latest 拉 install.sh（会装回完整版）`)
+  }
+  assert.ok(rd.includes('/lite/dist/install.sh'), 'README 应指向 lite 分支的 install.sh')
+  // 桌面端：不得鼓吹不存在的 Release，版本号不得三处打架
+  assert.ok(win.includes('尚未发布') && win.includes('404'), 'README-Windows 应标注 desktop-latest 尚未发布')
+  assert.ok(rd.includes(pkgVersion()), 'README 桌面段与 package 版本一致')
+  assert.equal(vers.desktop.version, '1.0.6')
+  assert.equal(vers.desktop.size, 0, '桌面包未发布，size 不得编造')
+  assert.equal(vers.desktop.sha256, '', '桌面包未发布，sha256 不得编造')
+  assert.ok(lite.includes('两端各自的现状'), 'LITE.md 应讲清两端状态')
+})
+
+function pkgVersion() {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version
+}

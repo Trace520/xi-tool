@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.3",
+  "version": "1.7.79-lite.4",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",

@@ -37,7 +37,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand JABzAD0AQAAoACgAJA
 路径固定、想直接手写：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$t='C:\path\to\dsh-unrestricted-desktop-1.0.5.tgz'; $d='%TEMP%\dshgo-install'; Remove-Item $d -Recurse -Force -EA SilentlyContinue; New-Item -ItemType Directory -Force $d|Out-Null; & tar.exe -xf $t -C $d; & powershell -NoProfile -ExecutionPolicy Bypass -File ""$d\package\install-dshgo.ps1"" -Tgz $t -Force"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t='C:\path\to\dsh-unrestricted-desktop-1.0.6.tgz'; $d='%TEMP%\dshgo-install'; Remove-Item $d -Recurse -Force -EA SilentlyContinue; New-Item -ItemType Directory -Force $d|Out-Null; & tar.exe -xf $t -C $d; & powershell -NoProfile -ExecutionPolicy Bypass -File ""$d\package\install-dshgo.ps1"" -Tgz $t -Force"
 ```
 
 ### 3 · 出问题只用这两条（先退出 DSH）
@@ -98,13 +98,13 @@ ls -d /root/.dsh/profiles/* 2>/dev/null
 **想当文件下载**，浏览器直接打开这个链接（返回的是附件，会弹保存）：
 
 ```
-https://github.com/Trace520/xi-tool/releases/latest/download/install.sh
+https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh
 ```
 
 **想一条命令搞定**（下载 + 安装）：
 
 ```bash
-node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
+node -e "fetch('https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
 cd /root && bash install.sh
 ```
 
@@ -130,7 +130,7 @@ ls -l /root/install.sh
 
 ```bash
 # GitHub 原站 Release
-node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
+node -e "fetch('https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
 ```
 
 实测结果（同一台机器、同一个文件）：
@@ -318,7 +318,7 @@ bash /root/.dsh/dsh-go/plugins/dsh-go-unrestricted/tools/mount-profile.sh --remo
 ## 9 · 升级
 
 ```bash
-node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/install.sh').then(r=>r.arrayBuffer()).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
+node -e "fetch('https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh').then(r=>r.arrayBuffer()).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
 cd /root && bash install.sh
 ```
 
@@ -350,7 +350,7 @@ cd /root/.dsh/dsh-go/plugins/dsh-go-unrestricted && node lib/engine.js revert
 
 ```bash
 curl -fL -o install.sh \
-  https://github.com/Trace520/xi-tool/releases/latest/download/install.sh
+  https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh
 ```
 
 然后任选一种方式把文件送进去：
@@ -380,7 +380,7 @@ adb push install.sh /sdcard/Download/ && adb shell "cp /sdcard/Download/install.
 请按顺序执行，每一步把输出原样贴给我，出错就停下来告诉我：
 
 1. node -v                           （要 v18 以上）
-2. node -e "fetch('https://github.com/Trace520/xi-tool/releases/latest/download/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
+2. node -e "fetch('https://raw.githubusercontent.com/Trace520/xi-tool/lite/dist/install.sh').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).then(b=>{require('fs').writeFileSync('/root/install.sh',Buffer.from(b));console.log('已下载',b.byteLength,'字节')})"
 3. cd /root && bash install.sh
 4. cd /root/.dsh/dsh-go/plugins/dsh-go-unrestricted && node lib/engine.js selfcheck
 

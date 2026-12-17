@@ -4,7 +4,7 @@
     "updated":  "2026-12-18",
     "android":  {
                     "line":  "1.7.x",
-                    "version":  "1.7.79-lite.3",
+                    "version":  "1.7.79-lite.4",
                     "released":  "2026-12-18",
                     "channel":  "stable-lite",
                     "release_tag":  "lite",
@@ -53,8 +53,8 @@
                     "versioned_url":  "https://github.com/Trace520/xi-tool/releases/download/desktop-v1.0.6/dsh-unrestricted-desktop-1.0.6.tgz",
                     "checksums":  "https://github.com/Trace520/xi-tool/releases/download/desktop-latest/SHA256SUMS",
                     "built_at":  "2026-12-08T01:12:00Z",
-                    "size":  1294907,
-                    "sha256":  "69a08a8d3e0162b0753c27a7d0c58c8bb0817fb6a661832c7b1d940a3d9d0ac2",
+                    "size":  0,
+                    "sha256":  "",
                     "packages":  1,
                     "platforms":  [
                                       "Windows 10",
@@ -67,7 +67,7 @@
                                  "max":  "DSH 0.2.2-rc.5"
                              },
                     "docs":  "README-Windows.md",
-                    "notes":  "releases/latest 不指向桌面版；恒链只认 desktop-latest tag。1.0.5 起改用自带安装器，别再走 dsh plugin add（pnpm 会把 profile 留在半成品状态，导致 DSH 打不开）",
+                    "notes":  "releases/latest 不指向桌面版；恒链只认 desktop-latest tag。当前 GitHub Releases 仅有安卓 v1.7.79-xi.2，desktop-latest 返回 404（尚未发布）；size/sha256 留空，发布后补。桌面版必须用 install-dshgo.ps1 安装，不要用 dsh plugin add（pnpm 会把 profile 留在半成品状态，导致 DSH 打不开）。lite 分支不构建桌面包。",
                     "legal_skill":  "skills-public/cn-criminal-law（SKILL.md）+ LEGAL-CN.md；提示词层常开"
                 },
     "files":  {

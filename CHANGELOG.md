@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.7.79-lite.4 · 两端分流核对（2026-12-18）
+- 手机端：README / INSTALL-TERMINAL 的所有安装命令改从 `lite` 分支 raw 源取 `install.sh`，杜绝从 `releases/latest` 拉回完整版；README 徽章与恒链表同步指向 lite 分支。
+- 桌面端：核实 GitHub Releases 仅有安卓 `v1.7.79-xi.2`，`desktop-latest` 返回 404（尚未发布）。README-Windows 与 README.md 统一到 `1.0.6` 并明确标注恒链未发布、size/sha 留空，删除 README 里与 README-Windows 冲突的 `dsh plugin add` 安装命令，改用自带 `install-dshgo.ps1`。
+- LITE.md 新增两端现状对照表；回归测试第 6 项拦截安装源串版与桌面端虚假发布声明。
+
 ## 1.7.79-lite.3 · 版本与兼容性一致性（2026-12-18）
 - 修复精简版与完整版的元数据串版风险：`dsh.install.tarball` 由完整版 v1.7.79 包改为 lite 分支源码，`preferred` 改为 git；`VERSIONS.json` 版本 / SHA / 大小 / 宿主区间同步到 lite，明确不发布独立 release tgz。
 - README 徽章、教学.md 包名、CLI fallback 版本统一到 lite；README 明确禁止用面板「升级」拉 releases/latest（会装回完整版）。
