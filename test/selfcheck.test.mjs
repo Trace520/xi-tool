@@ -1,7 +1,10 @@
 // 自检问题定位说明：固定 why/where/fix 字段，防止移植/改名时把说明悄悄丢掉。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { selfCheckProblems, selfCheckLine } from '../lib/selfcheck.js'
+import {
+  selfCheckProblems, selfCheckLine, isSupportedHost,
+  QUALIFIED_HOST_VERSIONS, VERIFIED_HOST_VERSIONS, COMPAT_HOST_VERSIONS,
+} from '../lib/selfcheck.js'
 
 function layer(state, extra = {}) {
   return {
@@ -70,4 +73,41 @@ test('selfCheckLine 仍给单行汇总', () => {
   const line = selfCheckLine({ summary: { host: { total: 22, passed: 20 } }, state: 'degraded' })
   assert.ok(line.includes('自检'))
   assert.ok(line.includes('引擎降级'))
+})
+
+// ── 宿主版本兼容：0.3.0 系列纳入，但要区分"实测"与"同系列兼容" ──────────
+test('本机 0.3.0-rc.1 判为兼容（本机实测补丁全过）', () => {
+  const r = isSupportedHost('0.3.0-rc.1')
+  assert.equal(r.known, true)
+  assert.equal(r.supported, true)
+  assert.equal(r.verified, false, 'rc.1 属同系列兼容档，非逐版实测档')
+})
+
+test('官网最新 0.3.0-rc.3 判为兼容', () => {
+  const r = isSupportedHost('0.3.0-rc.3')
+  assert.equal(r.supported, true)
+})
+
+test('0.3.0 正式版与 alpha 纳入白名单', () => {
+  for (const v of ['0.3.0', '0.3.0-alpha.1']) {
+    assert.equal(isSupportedHost(v).supported, true, `${v} 应在白名单`)
+  }
+})
+
+test('旧 0.2.x 仍判为逐版实测', () => {
+  const r = isSupportedHost('0.2.3-alpha.4')
+  assert.equal(r.supported, true)
+  assert.equal(r.verified, true)
+})
+
+test('超出范围的 0.4+ 与未知版本不假装支持', () => {
+  assert.equal(isSupportedHost('0.4.0').supported, false)
+  assert.equal(isSupportedHost('').known, false)
+  assert.equal(isSupportedHost('unknown').known, false)
+})
+
+test('白名单三档关系：VERIFIED ⊂ QUALIFIED，COMPAT ⊂ QUALIFIED', () => {
+  for (const v of VERIFIED_HOST_VERSIONS) assert.ok(QUALIFIED_HOST_VERSIONS.includes(v))
+  for (const v of COMPAT_HOST_VERSIONS) assert.ok(QUALIFIED_HOST_VERSIONS.includes(v))
+  assert.equal(isSupportedHost('9.9.9').verified, false)
 })
