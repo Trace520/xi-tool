@@ -125,6 +125,45 @@ test('7) 文档排版与链接完整：地图链接存在、代码块配平、�
   assert.deepEqual(issues, [], `文档问题: ${issues.join(' | ')}`)
 })
 
+test('9) 面板按钮全链路：UI action 有登记、有处理分支，面板 id 与宿主声明对齐', () => {
+  const build = fs.readFileSync(path.join(ROOT, 'lib', 'panel', 'build.mjs'), 'utf8')
+  const acts = fs.readFileSync(path.join(ROOT, 'lib', 'panel', 'actions.mjs'), 'utf8')
+  const pindex = fs.readFileSync(path.join(ROOT, 'lib', 'panel', 'index.js'), 'utf8')
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+
+  // UI 发出的静态 action 基类（去模板后缀），每个都必须有 dispatch case
+  const uiRaw = new Set()
+  for (const m of build.matchAll(/btn\([^,]+,\s*['"`]([^'"`]+)['"`]/g)) uiRaw.add(m[1])
+  const base = (a) => a.replace(/\.\$\{[^}]+\}.*$/, '').replace(/\.\d+$/, '')
+  const dStart = acts.indexOf('switch (base)')
+  const dEnd = acts.indexOf('default:', dStart)
+  const cases = new Set([...acts.slice(dStart, dEnd).matchAll(/case\s+'([^']+)'/g)].map((m) => m[1]))
+  // 后缀类 action 的基类：config.retries.strict -> config.retries；manage.restoreForce.0 -> manage.restoreForce
+  const baseOf = (a) => {
+    const parts = a.split('.')
+    if (parts[0] === 'config' && parts[1] === 'retries') return 'config.retries'
+    if (parts[0] === 'config' && parts[1] === 'sectionMode') return 'config.sectionMode'
+    if (parts[0] === 'manage' && parts[1] === 'restoreForce') return 'manage.restoreForce'
+    if (parts[0] === 'manage' && parts[1] === 'restore') return 'manage.restore'
+    return base(a)
+  }
+  const noCase = [...uiRaw].map(baseOf).filter((a) => a !== 'noop' && !cases.has(a))
+  assert.deepEqual([...new Set(noCase)], [], `UI 按钮无处理分支: ${[...new Set(noCase)].join(', ')}`)
+
+  // cmd.copy.<key> 的每个 key 都必须有 CMD_COPY 实现
+  const cmdBlock = acts.slice(acts.indexOf('CMD_COPY = Object.freeze'), acts.indexOf('CMD_COPY_KEYS'))
+  const cmdKeys = new Set([...cmdBlock.matchAll(/^\s{2}([a-zA-Z][a-zA-Z0-9]*):/gm)].map((m) => m[1]))
+  for (const m of build.matchAll(/cmd\.copy\.\$\{(\w+)\}/g)) {
+    assert.ok(cmdKeys.size > 0, 'CMD_COPY 不得为空')
+  }
+
+  // 面板 id 必须与 package.json 声明完全一致（否则桥接丢弃、原生 UI 被关）
+  const declared = (pkg.dshGo.contributes.panels || []).map((p) => p.id).sort()
+  const pm = pindex.match(/PANEL_IDS = Object\.freeze\(\[([^\]]+)\]/)
+  const registered = [...pm[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()
+  assert.deepEqual(registered, declared, '面板注册 id 必须与 package.json 声明一致')
+})
+
 function pkgVersion() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version
 }

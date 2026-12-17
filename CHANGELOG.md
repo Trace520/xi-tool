@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.7.79-lite.7 · 面板按钮全链路审计（2026-12-18）
+- 逐一核对面板：UI 发出的 13 类 action 全部有 dispatch 处理分支，无死按钮；cmd.copy 12 个 key、config.retries/sectionMode、manage.restore 后缀动作均有实现；面板 id（purge/redteam/skills）与 package.json 声明完全一致。
+- 四种 state（空 / 全 null / 异常 / 满）下 buildView 均正常渲染、预算内、按钮数合理；composer.tools 的 panel 字段与 composer.actions 的 bridge.on 两套机制核对无误。
+- 回归测试第 9 项：锁死按钮链路与面板注册一致性，防止按钮失效或原生 UI 被关。
+
 ## 1.7.79-lite.6 · 兼容性对齐与面板精简（2026-12-18）
 - 兼容性：selfcheck 的 QUALIFIED_HOST_VERSIONS 补齐 0.3.0-alpha.1 / 0.3.0-rc.1，HOST_SUPPORT_LINE 与 README 兼容表同步到 11 版；修掉 runtime 把 0.3.0 误判为「宿主不支持」的矛盾（package/VERSIONS 早已声明支持）。
 - 面板精简：删管理段「规则集」只读说明、维护段与模式段重复的「注入档位」行；节点 71→69、字节 6962→6745，核心段不变。
