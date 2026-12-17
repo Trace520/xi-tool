@@ -512,6 +512,19 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
             "features"
           ],
           "presentation": "sheet"
+        },
+        {
+          "id": "purge-lite",
+          "title": {
+            "zh": "xi工具·精简",
+            "en": "xi Tool Lite"
+          },
+          "icon": "summary",
+          "placement": [
+            "session.tab",
+            "features"
+          ],
+          "presentation": "sheet"
         }
       ],
       "composer.tools": [
@@ -20390,10 +20403,12 @@ const DROPPED = new Set(['actions', 'image', 'avatar', 'divider', 'spacer'])
 
 // 三个 id 各自有独立的标题与 headline（补丁 / 备份摘要）；redteam 走 panel/redteam.mjs。
 // 这里不再把旧 id 夹回 purge，否则三个入口打开的是同一张总览。
-export const PANEL_IDS = Object.freeze(['purge', 'redteam'])
+export const PANEL_IDS = Object.freeze(['purge', 'purge-lite', 'redteam'])
 
 const PANEL_TITLES = Object.freeze({
   purge: 'xi工具',
+  // 精简版：只留核心状态，全 v1 组件，桌面/手机一致，无推理段。
+  'purge-lite': 'xi工具·精简',
 })
 
 // ── 小工具 ────────────────────────────────────────────────────────────────
@@ -21644,6 +21659,11 @@ function sectionsFor(panelId, state) {
     //   ① 状态（默认展开）：模式 / 引擎 / 自动推理 / 诊断
     //   ② 操作：自检 / 管理 / 维护 / 终端（唯一命令入口）
     //   ③ 文档：免责声明
+    // 精简版：三段核心（模式 / 引擎 / 免责声明）。
+    // 刻意不含 reasoning / diagnose / selfcheck / terminal / divine，
+    // 也不含 accordion/chart 等 v2 专有组件——桌面端与手机端渲染完全一致，
+    // 不会出现「电脑版有而手机没有」的错位。
+    'purge-lite': ['mode', 'engine'],
     purge: [
       'mode', 'engine', 'reasoning', 'diagnose',
       '|',
@@ -21744,6 +21764,22 @@ function headline(panelId, state) {
   const broken = sc.layers.filter((l) => l.state === 'broken').length
   const okLayers = sc.layers.filter((l) => l.state === 'ok').length
 
+  // 精简版概览：纯 v1 节点（text + metric 行），无 donut、无推理指标、无 chart。
+  // 桌面端 caps.components 齐全时也不渲染 v2 专有组件，保证两端一致。
+  if (panelId === 'purge-lite') {
+    return [
+      textNode(`xi工具·精简 ${metaOf(state).pluginVersion} · 宿主 ${sc.hostVersion || '未知'}`),
+      calloutNode(v.text, v.tone),
+      node('row', {
+        children: [
+          metricNode('授权', cs.granted ? `L${cs.level} ✓` : '未授权 ✗', cs.granted ? '已授权' : '点引擎段授权', cs.granted ? 'good' : 'bad'),
+          metricNode('工具', on ? '生效 ✓' : (rt.enabled ? '未生效 ⚠' : '关闭'), on ? presetNameOf(rt) : '切无限制模式', on ? 'good' : 'bad'),
+          metricNode('补丁', `${eng.applied}/${eng.total || '?'}`, eng.drifted || eng.pending ? '需重打' : '已就位', eng.drifted || eng.pending ? 'warn' : 'good'),
+        ],
+      }),
+    ]
+  }
+
   // 推理生效状态：从 telemetry 取真实命中数，让「开了但没生效」一眼可见。
   const tel = isObj(state?.runtime?.reasoningTelemetry) ? state.runtime.reasoningTelemetry : null
   const used = tel ? Number(tel.requests) || 0 : 0
@@ -21789,14 +21825,62 @@ function headline(panelId, state) {
   return kids
 }
 
+/**
+ * 精简版的段内容摊平：把 v2 专有容器（accordion/tabs/collapsible…）换成 v1 的
+ * text + stack，剥掉 style 等 v2 字段。这样精简版整棵树只含 v1 组件，
+ * 桌面端 caps.components 齐全与手机端 components=[] 画出来逐字节一致。
+ */
+function flattenLite(nodes) {
+  const conv = (n) => {
+    if (Array.isArray(n)) return n.map(conv).filter((x) => x !== null && x !== undefined)
+    if (!isObj(n) || typeof n.type !== 'string') return null
+    const t = n.type
+    if (t === 'accordion' || t === 'tabs' || t === 'collapsible' || t === 'carousel' || t === 'timeline') {
+      const kids = Array.isArray(n.items)
+        ? n.items.flatMap((it) => {
+            if (!isObj(it)) return []
+            const label = it.label ? [{ type: 'text', text: clip(it.label, 200) }] : []
+            return [...label, ...conv(it.children || [])]
+          })
+        : conv(n.children || [])
+      return { type: 'stack', children: kids }
+    }
+    const out = { type: t }
+    if (typeof n.text === 'string') out.text = n.text
+    if (typeof n.label === 'string') out.label = n.label
+    if (typeof n.value !== 'undefined') out.value = n.value
+    if (typeof n.caption === 'string') out.caption = n.caption
+    if (n.tone !== undefined) out.tone = n.tone
+    if (n.kind !== undefined) out.kind = n.kind
+    if (Array.isArray(n.items)) {
+      out.items = n.items.map((it) => {
+        if (!isObj(it)) return it
+        const r = { ...it }
+        if (Array.isArray(it.children)) r.children = conv(it.children)
+        delete r.style
+        return r
+      })
+    }
+    if (Array.isArray(n.children)) out.children = conv(n.children)
+    if (Array.isArray(n.series)) out.series = n.series
+    if (Array.isArray(n.categories)) out.categories = n.categories
+    // 刻意不复制 n.style / n.accent —— v2 专有，v1 不认。
+    return out
+  }
+  return conv(nodes)
+}
+
 function treeOf(panelId, state, sections) {
   const meta = metaOf(state)
   const head = headline(panelId, state)
   const kids = Array.isArray(head) ? [...head] : [head]
   const err = errorCallout(meta)
   if (err) kids.push(err)
+  // 精简版全程 v1：段平铺为 text 标题 + 内容，不用 divider/accordion（v2 专有），
+  // 桌面端与手机端画出来完全一样。
+  const lite = panelId === 'purge-lite'
   for (const sec of sections) {
-    if (sec?.divider) { kids.push(node('divider')); continue }
+    if (sec?.divider) { if (!lite) kids.push(node('divider')); continue }
     // 段标题保持纯名字；状态说明作为小字放在标题下方第一行。
     // 用普通 text 节点（· 前缀），不争视觉重点，避免和正文 callout 撞色。
     const summaryNote = sec.summary
@@ -21805,9 +21889,9 @@ function treeOf(panelId, state, sections) {
     const body = summaryNote ? [summaryNote, ...sec.children] : sec.children
     // 老宿主降级时 accordion 会摊成 stack（label+内容都在，不丢）；
     // pinned 段直接平铺，保证关键内容一定显示。
-    if (sec.pinned) {
+    if (sec.pinned || lite) {
       kids.push(textNode(`【${clip(sec.label, 200)}】`))
-      for (const c of body) kids.push(c)
+      for (const c of (lite ? flattenLite(body) : body)) kids.push(c)
       continue
     }
     kids.push(
@@ -21819,7 +21903,7 @@ function treeOf(panelId, state, sections) {
   // 液态玻璃：v2 有界样式（card:surface + padding + gap + 分隔线）+ 主题强调色。
   // 不写任意 CSS/模糊/透明度——DSL 不支持，渲染由 App 按主题决定，这样浅色/深色都不翻车。
   // 标题带版本：一眼看出加载的是哪一版，避免"改了没生效"却查不到。
-  return {
+  const root = {
     v: 2,
     type: 'stack',
     title: `${PANEL_TITLES[panelId] || PANEL_TITLES.purge} · v${metaOf(state).pluginVersion}`,
@@ -21827,6 +21911,11 @@ function treeOf(panelId, state, sections) {
     style: { card: 'surface', padding: 'M', gap: 'M', dividers: true },
     children: kids,
   }
+  if (lite) {
+    // 精简版根节点走 v1：无 v2 样式/强调色，两端渲染一致。
+    return { type: 'stack', title: root.title, children: flattenLite(kids) }
+  }
+  return root
 }
 
 /** 把一段折成一行：既省节点也省字节，且仍然可读（永远指一条 CLI 出路）。 */
@@ -21889,6 +21978,10 @@ export function buildView(state, caps, panelId = 'purge', limits = PANEL_LIMITS)
       ])
     }
   }
+  // 精简版强制按 v1 渲染：视图本身已是纯 v1 节点，但 adaptView 在桌面端
+  // (caps.components 齐全) 会保留 list/keyValue 等原节点，手机端 (components=[])
+  // 会把它们转成 text，导致两端显示不一致。固定 components=[] 让两端逐字节相同。
+  if (id === 'purge-lite') return adaptView(view, { ...(caps ?? {}), components: [] })
   return adaptView(view, caps)
 }
 
@@ -22048,7 +22141,7 @@ import { ACTION_IDS, CMD_COPY_KEYS, dispatch, toEffect } from './actions.mjs'
 // 一条 undeclared 警告；连续 5 条违规会把整个原生 UI 关掉（条幅与面板一起消失）。
 // 1.7.5 之前 purge-patches / purge-maint 就是「注册了但没声明」，于是 App 里
 // 只看到 破甲 / 演练台 两个入口，补丁与维护两页永远打不开。现在两边对齐。
-export const PANEL_IDS = Object.freeze(['purge', 'redteam', 'skills'])
+export const PANEL_IDS = Object.freeze(['purge', 'purge-lite', 'redteam', 'skills'])
 
 /** data 模型上限：与视图同级的 32 KiB，超了就截断摘要字段。 */
 const MAX_DATA_BYTES = 32768
