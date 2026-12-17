@@ -51,6 +51,7 @@ const FILES = [
   // （以及安装后由 #24/#76 处理的那份）要能一起落到手机上，install-presets.sh 同理。
   ...walkAll('presets').sort(),
   'install-presets.sh',
+  'LITE.md',
   'README.md',
   // 面板的「首次使用」段运行时从插件根读这份条款；不打包进去，
   // 装完的人打开面板只会看到「未能读取 DISCLAIMER.md」。

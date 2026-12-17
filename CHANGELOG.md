@@ -1,5 +1,10 @@
 # 变更记录
 
+## 1.7.79-lite.3 · 版本与兼容性一致性（2026-12-18）
+- 修复精简版与完整版的元数据串版风险：`dsh.install.tarball` 由完整版 v1.7.79 包改为 lite 分支源码，`preferred` 改为 git；`VERSIONS.json` 版本 / SHA / 大小 / 宿主区间同步到 lite，明确不发布独立 release tgz。
+- README 徽章、教学.md 包名、CLI fallback 版本统一到 lite；README 明确禁止用面板「升级」拉 releases/latest（会装回完整版）。
+- 回归测试新增第 5 项：校验 package / VERSIONS / README 版本一致、tarball 不指向完整版、compareVersions 对 lite 后缀不误判。
+
 ## 1.7.79-lite.2 · 精简版 + 防回流回归（2026-12-18）
 
 - 从 `main` 分出独立 `lite` 分支：只保留核心功能——提示词三路注入、引擎层补丁、模式预设、原生面板（状态/诊断/自检）、授权与自愈。

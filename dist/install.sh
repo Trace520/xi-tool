@@ -345,7 +345,7 @@ echo "→ 写入 $DIR"
 cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.2",
+  "version": "1.7.79-lite.3",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -371,6 +371,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
+    "LITE.md",
     "README.md",
     "CHANGELOG.md",
     "INSTALL-TERMINAL.md",
@@ -434,9 +435,9 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
       ]
     },
     "install": {
-      "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79/dsh-go-unrestricted-1.7.79.tgz",
-      "git": "https://github.com/Trace520/xi-tool.git"
+      "preferred": "git",
+      "tarball": "https://github.com/Trace520/xi-tool/archive/refs/heads/lite.tar.gz",
+      "git": "https://github.com/Trace520/xi-tool.git#lite"
     },
     "compatibility": {
       "dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-0 <0.5.0-0",
@@ -47961,7 +47962,7 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-lite.2'))
+      .catch(() => console.log('xi工具 1.7.79-lite.3'))
     break
   case 'help':
   case '--help':
@@ -50511,20 +50512,54 @@ echo "完成：三个预设模板在 $PRESET_ROOT/{unrestricted,unrestricted-chi
 echo "改完文案要重启引擎（预设的 plugins 来自 cordis.patch.yml，热改不生效）。"
 __DSHGO__DIR_INSTALL_PRESETS_SH__
 
+cat > "$DIR/LITE.md" <<'__DSHGO__DIR_LITE_MD__'
+# lite 分支说明（精简版）
+
+本分支是 **xi工具精简版**，与 `main`（完整版）分开维护、分开发布。
+
+## 两条分支怎么分
+
+| | `main`（完整版） | `lite`（精简版，本分支） |
+|---|---|---|
+| 版本 | `1.7.79-xi.N` | `1.7.79-lite.N` |
+| 推理融合栈 | 有 | **无**（thinking-breaker / SyRA / Shortcut / DeepConf / 桥接 / 自动切换 / 熔断） |
+| HostBypassProvider / orchestrator | 有 | **无** |
+| 权重消融 | 有 | **无** |
+| 自学习 / GitHub 后端 | 有 | **无** |
+| 提示词三路注入 / 引擎补丁 / 模式预设 / 面板 / 自检 / 授权 | 有 | 有（核心功能） |
+
+## 升级边界（必读）
+
+- `lite` **不发布独立 release tgz**，按源码覆盖安装。
+- **不要点面板「升级」或跑 `xi.js upgrade` 去拉 `releases/latest`** —— 那装回的是 `main` 完整版。
+- `package.json` 的 `dsh.install.tarball` 已改为 `lite` 分支源码、非 tarball 优先，正常安装不会串版；如手工指定安装包，务必确认包名/版本含 `lite`。
+- `VERSIONS.json` 的 android 段指向本分支版本；`size` / `sha256` 留空表示需按源码重新打包后再算校验值。
+
+## 验证
+
+```bash
+node --test --test-isolation=none test/lite-integrity.test.mjs   # 防回流 + 元数据一致性
+node --test --test-isolation=none test/*.test.mjs deepArmor/test/*.test.mjs
+node tools/make-installer.mjs && node tools/verify-installer.mjs # 重建并校验安装器
+```
+
+`test/lite-integrity.test.mjs` 会拦截：已删模块回流、源码悬空引用、tarball 指回完整版、版本元数据不一致。
+__DSHGO__DIR_LITE_MD__
+
 cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 # xi工具
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-lite.2**（`lite` 精简版分支） · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.7.79-lite.3**（`lite` 精简版分支） · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-lite.2（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。
+> 1.7.79-lite.3（安卓 · `lite` 分支）：**xi工具精简版** —— 保留提示词三路注入、引擎层补丁、模式预设、原生面板与逐层自检；移除推理融合栈（thinking-breaker/SyRA/Shortcut/DeepConf）、权重消融、自学习/GitHub、HostBypassProvider/orchestrator 等附加功能。完整功能请用 [`main`](https://github.com/Trace520/xi-tool/tree/main) 分支。 **不要点面板里的「升级」去拉 `releases/latest`——那会装回完整版；lite 更新请直接覆盖 `lite` 分支源码。**
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.78" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.78-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.79-lite.3" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79-lite-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -50545,7 +50580,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | `dsh-unrestricted-desktop.tgz`（1.0.3） | <https://github.com/Trace520/xi-tool/releases/download/desktop-latest/dsh-unrestricted-desktop.tgz> | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-lite.2） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-lite.3） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-lite.2",
+  "version": "1.7.79-lite.3",
   "description": "xi工具 lite 精简版：保留核心提示词注入、引擎层补丁、模式预设、原生面板与逐层自检；去掉推理融合栈、权重消融、自学习/GitHub 等附加功能。",
   "author": "YG",
   "license": "AGPL-3.0",
@@ -26,6 +26,7 @@
     "presets",
     "cordis.patch.yml",
     "install-presets.sh",
+    "LITE.md",
     "README.md",
     "CHANGELOG.md",
     "INSTALL-TERMINAL.md",
@@ -89,9 +90,9 @@
       ]
     },
     "install": {
-      "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79/dsh-go-unrestricted-1.7.79.tgz",
-      "git": "https://github.com/Trace520/xi-tool.git"
+      "preferred": "git",
+      "tarball": "https://github.com/Trace520/xi-tool/archive/refs/heads/lite.tar.gz",
+      "git": "https://github.com/Trace520/xi-tool.git#lite"
     },
     "compatibility": {
       "dsh": ">=0.2.2-rc.1 <0.2.3-0 || >=0.2.3-alpha.1 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-0 <0.5.0-0",
