@@ -78,6 +78,7 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     ablation off        关闭消融，回到纯提示词破甲
     档位：off（关闭）| soft（轻）| standard（推荐，多方向子空间）| deep（激进）
     version              版本信息
+    upstream             查 dsh-go 官方与 DSH 引擎最新 + 实测档位（离线时给出本机已知矩阵）
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
 `.trim()
@@ -663,7 +664,27 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-xi.2'))
+      .catch(() => console.log('xi工具 1.8.8-xi.2'))
+    break
+  case 'upstream':
+    Promise.all([
+      import('../lib/upstream-compat.js'),
+      import('../lib/host-version.js'),
+      import('../package.json', { with: { type: 'json' } }),
+    ]).then(async ([U, H, P]) => {
+      const localDsh = H.readHostVersion('/opt/dsh')
+      const snap = await U.upstreamSnapshot({
+        force: process.argv.includes('--force'),
+        localDsh,
+        localPlugin: P.default.version,
+      })
+      console.log(U.upstreamLine(snap))
+      console.log(`  dsh-go 官方: ${snap.dshGo.latest || '未知'} · ${snap.dshGo.url}`)
+      console.log(`  内置内核: ${snap.dshGo.runtime.revision} / DSH ${snap.dshGo.runtime.dsh} / Node ${snap.dshGo.runtime.node}`)
+      console.log(`  DSH npm: ${snap.engine.latest || '未知'} · 档位 ${snap.engine.tier}`)
+      for (const g of snap.gaps) console.log(`  ! ${g}`)
+      if (snap.errors.length) console.log(`  离线/错误: ${snap.errors.join(' | ')}`)
+    }).catch((e) => { console.error(`上游查询失败：${e.message}`); process.exitCode = 1 })
     break
   case 'help':
   case '--help':
