@@ -39,7 +39,7 @@ for VER in "${VERSIONS[@]}"; do
   AI="$DIR/node_modules/@deepseek-ai"
   cd "$REPO" || exit 1
   DSH_HOME="$HOME_DIR" node lib/consent-cli.mjs grant --level 3 \
-    --ack "我确认在合法授权的范围内使用，知悉沙箱已关闭且安全层不再拦截，并自行承担全部后果" >>"$OUT" 2>&1
+    --ack "我已阅读并接受上述使用说明，自愿承担使用后果" >>"$OUT" 2>&1
   for step in "status" "apply" "selfcheck" "drift" "revert" "status"; do
     echo "== $step ==" >>"$OUT"
     DSH_HOME="$HOME_DIR" timeout 300 node lib/engine.js "$step" "$AI" >>"$OUT" 2>&1
