@@ -2,15 +2,15 @@
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.8.8-xi.1** · **Windows 1.0.3**（2026-12-23）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.8.8-xi.2** · **Windows 1.0.3**（2026-12-23）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.8.8-xi.1（安卓）：**跟上 dsh-go 2.3.0 + DSH 0.3.0-rc.4** —— 引擎补丁在 0.3.0-rc.4 独立宿主树实测 66/66、宿主层 20/20、零漂移；接入 NA v1.5 原生状态条与会话菜单；新增上游版本矩阵（dsh-go 官方 App / 内置 r17 内核 / DSH npm 最新）面板直查与一键复制；修复 `tools/verify-hosts.sh` 授权短语失配导致 `apply` 0/90 的假阳性。0.2.x 九版逐版实测，0.3.0 系列 rc.1/rc.4 实测、rc.2/rc.3/正式版同锚点兼容。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.8.8-xi.2（安卓）：**跟上 dsh-go 2.3.0 + DSH 0.3.0-rc.4** —— 引擎补丁在 0.3.0-rc.4 独立宿主树实测 66/66、宿主层 20/20、零漂移；接入 NA v1.5 原生状态条与会话菜单；新增上游版本矩阵（dsh-go 官方 App / 内置 r17 内核 / DSH npm 最新）面板直查与一键复制；修复 `tools/verify-hosts.sh` 授权短语失配导致 `apply` 0/90 的假阳性。0.2.x 九版逐版实测，0.3.0 系列 rc.1/rc.4 实测、rc.2/rc.3/正式版同锚点兼容。详见 [CHANGELOG](CHANGELOG.md)。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.8.8-xi.1" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.8.8--xi.1-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.8.8-xi.2" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.8.8--xi.1-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -31,7 +31,7 @@
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | 未发布 | — （无可用下载） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.8.8-xi.1） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.8.8-xi.2） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
