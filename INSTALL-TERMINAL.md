@@ -394,7 +394,7 @@ adb push install.sh /sdcard/Download/ && adb shell "cp /sdcard/Download/install.
 | 报错 | 原因 | 处理 |
 | --- | --- | --- |
 | `fetch is not defined` | node < 18 | 升级 node，或走第 11 节离线搬运 |
-| `HTTP 404` | Release 里没有 `install.sh` 附件 | 换成指定版本：`.../releases/download/v1.8.8-xi.1/install.sh` |
+| `HTTP 404` | Release 里没有 `install.sh` 附件 | 换成指定版本：`.../releases/download/v1.8.8-xi.2/install.sh` |
 | `curl: command not found` | proot 里没装 curl | 用文中的 `node -e "fetch(...)"` 版本，不要装 curl |
 | `cannot resolve profile bundle "dsh-go-unrestricted"` | profile 里登记了名字但没有包实体 | 跑第 7 节的 `mount-profile.sh`，重启 |
 | 插件项显示「加载失败」 | 同上 | 同上 |
