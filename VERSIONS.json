@@ -12,8 +12,8 @@
         "url": "https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz",
         "versioned_url": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.2/dsh-go-unrestricted-1.8.8-xi.2.tgz",
         "installer": "https://github.com/Trace520/xi-tool/releases/latest/download/install.sh",
-        "size": 3012055,
-        "sha256": "c64dc1029af1fad06bf6c5a73c2494f8c4654bff6275a32f66668d5535a35d14",
+        "size": 3013443,
+        "sha256": "d1c578415333669dcd908e8cd35b1d6c8a669d44475f23c9cd258e031b0dd316",
         "packages": 1,
         "platforms": [
             "Android (dsh-go / proot)"
