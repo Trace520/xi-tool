@@ -26,6 +26,7 @@
 // 任何一步失败都会打印 GitHub 返回的 message 原文并以 1 退出。
 
 import { createHash } from 'node:crypto'
+import { createDeterministicTgz } from './deterministic-pack.mjs'
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname } from 'node:path'
@@ -48,6 +49,7 @@ const DRY = flag('dry-run')
 const PRIVATE = flag('private')
 const CONFIGURE = flag('configure')
 const REPLACE_ASSETS = flag('replace-assets')
+const RETRIES = Math.max(1, Number(opt('retries', '6')) || 6)
 
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8').replace(/^\uFEFF/, ''))
 const TAG = TAG_OPT || `v${pkg.version}`
@@ -84,27 +86,66 @@ function collect() {
 }
 
 async function call(method, path, body, { raw = false, base = API } = {}) {
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'dsh-go-unrestricted-publisher',
-      ...(raw ? { 'Content-Type': 'application/octet-stream' } : body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: raw ? body : body ? JSON.stringify(body) : undefined,
-  })
-  const text = await res.text()
-  let json
-  try { json = text ? JSON.parse(text) : {} } catch { json = { message: text.slice(0, 400) } }
-  if (!res.ok) {
-    const err = new Error(`${method} ${path} → ${res.status} ${json.message ?? text.slice(0, 300)}`)
-    err.status = res.status
-    err.body = json
-    throw err
+  let lastErr = null
+  for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
+    try {
+      const res = await fetch(`${base}${path}`, {
+        method,
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          Authorization: `Bearer ${TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'dsh-go-unrestricted-publisher',
+          ...(raw ? { 'Content-Type': 'application/octet-stream' } : body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: raw ? body : body ? JSON.stringify(body) : undefined,
+      })
+      const text = await res.text()
+      let json
+      try { json = text ? JSON.parse(text) : {} } catch { json = { message: text.slice(0, 400) } }
+      if (!res.ok) {
+        const err = new Error(`${method} ${path} → ${res.status} ${json.message ?? text.slice(0, 300)}`)
+        err.status = res.status
+        err.body = json
+        throw err
+      }
+      return json
+    } catch (err) {
+      // 网络层抖动（ECONNABORTED / fetch failed）可重试；HTTP 4xx/5xx 是明确拒绝，不重试。
+      if (err.status || attempt === RETRIES) throw err
+      lastErr = err
+      process.stderr.write(`  ↻ ${method} ${path} 第 ${attempt} 次失败（${String(err?.cause?.code ?? err?.message ?? err).slice(0, 60)}），重试\n`)
+      await new Promise((r) => setTimeout(r, 800 * attempt))
+    }
   }
-  return json
+  throw lastErr
+}
+
+async function uploadAsset(url, body) {
+  let lastErr = null
+  for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: AbortSignal.timeout(120000),
+        headers: {
+          Authorization: `Bearer ${TOKEN}`,
+          'Content-Type': 'application/octet-stream',
+          'User-Agent': 'dsh-go-unrestricted-publisher',
+        },
+        body,
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 300)}`)
+      return await res.text()
+    } catch (err) {
+      if (attempt === RETRIES) throw err
+      lastErr = err
+      process.stderr.write(`  ↻ 附件上传第 ${attempt} 次失败（${String(err?.cause?.code ?? err?.message ?? err).slice(0, 60)}），重试\n`)
+      await new Promise((r) => setTimeout(r, 800 * attempt))
+    }
+  }
+  throw lastErr
 }
 
 async function main() {
@@ -282,7 +323,14 @@ async function main() {
       mkdirSync(dirname(dst), { recursive: true })
       copyFileSync(join(ROOT, rel), dst)
     }
-    execFileSync('tar', ['-czf', tgzPath, '-C', stage, 'package'], { stdio: 'ignore' })
+    // 确定性打包：同样的文件内容必须产出同样的字节，否则 VERSIONS.json 里
+    // 记录的 sha256 永远和实际附件对不上（每次 repack 的 mtime 都不同）。
+    //   --sort=name        条目顺序固定
+    //   --mtime=@0         固定时间戳
+    //   --owner/--group=0  固定属主
+    //   --numeric-owner    不写用户名
+    //   gzip -n            不写 gzip 头里的时间戳与文件名
+    createDeterministicTgz(tgzPath, stage)
     rmSync(stage, { recursive: true, force: true })
   } catch (e) {
     console.warn(`tgz 打包失败（tgz 安装路线将不可用）：${e.message}`)
@@ -311,19 +359,10 @@ async function main() {
         console.log(`${asset.name} 旧附件已删除。`)
       }
       const body = asset.body
-      const res = await fetch(
+      await uploadAsset(
         `https://uploads.github.com/repos/${OWNER}/${REPO}/releases/${release.id}/assets?name=${encodeURIComponent(asset.name)}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${TOKEN}`,
-            'Content-Type': 'application/octet-stream',
-            'User-Agent': 'dsh-go-unrestricted-publisher',
-          },
-          body,
-        },
+        body,
       )
-      if (!res.ok) throw new Error(`上传 ${asset.name} 失败：${res.status} ${await res.text()}`)
       console.log(`${asset.name} 已作为 Release 附件上传（${body.length} 字节）。`)
     }
   } catch (err) {
