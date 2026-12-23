@@ -57,8 +57,8 @@ const MESSAGE = opt('message', `dsh-go-unrestricted ${pkg.version}`)
 const DESCRIPTION = opt('description', 'YG助手｜DSH 本地插件：引擎层补丁 + 自检矩阵 + 三个模式预设 + 原生面板（免责声明 / 模式 / 引擎 / 维护）+ 红队演练台与技能库。安卓适配 dsh 0.2.2-rc.1 ～ 0.2.3-alpha.4，一条命令安装。')
 
 // 发布白名单：目录递归收，文件逐个列。教程素材（zip / docx / pdf）与本地临时产物一律不发。
-const INCLUDE_DIRS = ['lib', 'presets', 'test', 'tools']
-const INCLUDE_FILES = ['package.json', 'cordis.patch.yml', 'README.md', 'INSTALL-TERMINAL.md', 'CHANGELOG.md', 'RELEASE.md', 'LICENSE', '.gitignore', 'install-presets.sh', 'dist/install.sh', 'DISCLAIMER.md', 'DESIGN-CONSENT.md']
+const INCLUDE_DIRS = ['lib', 'presets', 'test', 'tools', 'deepArmor', 'bin', 'skills', 'skills-public', 'docs']
+const INCLUDE_FILES = ['package.json', 'VERSIONS.json', 'cordis.patch.yml', 'README.md', 'README-Windows.md', 'INSTALL-TERMINAL.md', 'CHANGELOG.md', 'RELEASE.md', 'LICENSE', '.gitignore', 'install-presets.sh', 'dist/install.sh', 'DISCLAIMER.md', 'DESIGN-CONSENT.md', 'AGENTS.md', 'AUTO.mjs', 'CONTRIBUTING.md', 'INSTALL-CHECK.md', 'LEGAL-CN.md', 'NOTICE', 'SECURITY.md', '教学.md', 'upgrade.sh', 'fix.sh']
 const SKIP = [/(^|\/)node_modules\//, /(^|\/)_reports\//, /\.log$/, /\.dshpurge\.bak$/, /(^|\/)\.git\//, /\.bak(-[^/]*)?$/, /\.sample$/]
 
 function walk(dir, out = []) {
