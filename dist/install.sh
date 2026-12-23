@@ -345,8 +345,8 @@ echo "→ 写入 $DIR"
 cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-xi.2",
-  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3（0.2.x 九版逐版独立宿主树实测，0.3.0 系列本机 rc.1 实测补丁 66/66、宿主层 20/20；tools/verify-hosts.sh 可复跑）。",
+  "version": "1.8.8-xi.1",
+  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.4（0.2.x 九版逐版独立宿主树实测，0.3.0 系列 rc.1/rc.4 实测补丁 66/66、宿主层 20/20；dsh-go 2.3.0 / NA v1.5 原生状态条与会话菜单；tools/verify-hosts.sh 可复跑）。",
   "author": "YG",
   "license": "AGPL-3.0",
   "type": "module",
@@ -437,7 +437,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79-xi.2/dsh-go-unrestricted-1.7.79-xi.2.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.1/dsh-go-unrestricted-1.8.8-xi.1.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
@@ -461,6 +461,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
         "0.3.0-rc.1": "compatible",
         "0.3.0-rc.2": "compatible",
         "0.3.0-rc.3": "compatible",
+        "0.3.0-rc.4": "compatible",
         "0.3.0": "compatible"
       }
     }
@@ -581,6 +582,28 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
             "en": "Skills"
           },
           "icon": "skill"
+        }
+      ],
+      "composer.strip": [
+        {
+          "id": "armor-strip",
+          "icon": "wrench",
+          "text": "xi工具 · 就绪",
+          "panel": "purge"
+        }
+      ],
+      "session.actions": [
+        {
+          "id": "xi-open-panel",
+          "label": {
+            "zh": "xi工具",
+            "en": "xi Tool"
+          },
+          "icon": "wrench",
+          "effect": {
+            "type": "open",
+            "page": "panel:purge"
+          }
         }
       ]
     },
@@ -19447,6 +19470,8 @@ export const ACTION_IDS = Object.freeze([
   'github.sync',
   'github.disconnect',
   'update.copy',
+  'upstream.check',
+  'upstream.copy',
   // 推理融合栈四层开关：面板发 reasoning.on.<key> / reasoning.off.<key>。
   'reasoning.on',
   'reasoning.off',
@@ -20078,6 +20103,28 @@ export async function dispatch(action, payload = {}, overrides = {}) {
           message: r.ok ? `线上最新 ${r.remote}（${String(r.at).slice(0, 10)}）` : `检查失败：${r.error || '未知'}`,
           refresh: true,
         }
+      }
+      case 'upstream.check': {
+        const U = await import('../upstream-compat.js')
+        const r = await U.upstreamSnapshot({ force: true })
+        return {
+          ok: r.ok,
+          message: r.ok ? U.upstreamLine(r) : `上游检查失败：${(r.errors || []).join(' / ') || '离线'}`,
+          refresh: true,
+          patch: { upstream: r },
+        }
+      }
+      case 'upstream.copy': {
+        const U = await import('../upstream-compat.js')
+        const r = U.cachedUpstreamSnapshot() || await U.upstreamSnapshot({ force: true })
+        const lines = [
+          `xi工具 上游兼容矩阵 · ${new Date().toISOString().slice(0, 10)}`,
+          `dsh-go 官方 App: ${r.dshGo.latest || '未知'} (${r.dshGo.url})`,
+          `dsh-go 内置内核: ${r.dshGo.runtime.revision} / DSH ${r.dshGo.runtime.dsh} / Node ${r.dshGo.runtime.node}`,
+          `DSH npm 最新: ${r.engine.latest || '未知'} (${r.engine.tier})`,
+          ...(r.gaps.length ? ['差距:', ...r.gaps.map((g) => `  - ${g}`)] : ['差距: 已跟上']),
+        ]
+        return { ok: true, copy: lines.join('\n'), message: '上游兼容矩阵已复制', refresh: true }
       }
       case 'consent.status': {
         const c = await import('../consent.js')
@@ -21142,6 +21189,7 @@ function maintSection(state) {
   const rt = runtimeOf(state)
   const needFix = (eng.pending || 0) + (eng.drifted || 0) + (eng.missing || 0) > 0
   const up = state?.update
+  const us = state?.upstream
   const latest = !up
     ? '未检查'
     : up.ok
@@ -21164,6 +21212,15 @@ function maintSection(state) {
       ['注入档位', rt.sectionMode === 'full' ? '全量（每轮 25 条规则）' : rt.sectionMode === 'minimal' ? '极简（最省 token）' : '摘要（每轮 4 行）'],
     ]),
   )
+  if (us) {
+    const uRows = [
+      ['dsh-go 官方', us.dshGoVersion ? `${us.dshGoVersion}（内置 ${us.runtime?.revision || '?'} / DSH ${us.runtime?.dsh || '?'}）` : '未检查'],
+      ['DSH npm 最新', us.engineLatest ? `${us.engineLatest}（${us.engineTier === 'verified' ? '逐版实测' : us.engineTier === 'compat' ? '同系列兼容' : '未实测'}）` : '未检查'],
+    ]
+    if (Array.isArray(us.gaps) && us.gaps.length) uRows.push(['差距', us.gaps.slice(0, 2).join('；')])
+    kids.push(kvNode(uRows))
+    kids.push(calloutNode('dsh-go 官方 2.3.0 内置仍为 r17 / DSH 0.3.0-rc.2；xi工具 的引擎补丁独立作用于本机 DSH，可先于 App 更新跟进 0.3.0-rc.4。', 'info'))
+  }
   if (guard && (guard.action === 'merged-restore' || guard.action === 'full-restore')) {
     kids.push(calloutNode(`模型配置被宿主重写过，这次已自动补回 ${guard.entries} 个 entry（${guard.size} → ${guard.after} 字节），你刚选的模型保留。`, 'warn'))
   } else if (guard && guard.action === 'truncated-no-snapshot') {
@@ -21175,6 +21232,8 @@ function maintSection(state) {
   acts.push(btn('一键授权并应用', 'consent.grant', 'shield', 'primary'))
   if (needFix) acts.push(btn('应用补丁', 'engine.apply', 'wrench'))
   acts.push(btn('检查更新', 'update.check', 'refresh'))
+  acts.push(btn('上游兼容', 'upstream.check', 'globe'))
+  acts.push(btn('复制矩阵', 'upstream.copy', 'copy'))
   if (b.count) acts.push(btn('还原引擎层', 'engine.revert', 'history'))
   kids.push(actionsNode(acts))
 
@@ -22454,6 +22513,13 @@ function registerAll(bridge, deps) {
 
   for (const id of PANEL_IDS) {
     try {
+      // dsh-go 2.2+ / NA v1.5：会话操作「xi工具」直接打开面板（静态 open 效果，
+      // 不需要运行时 handler；老 App 会忽略不认识的键，安全降级）。
+      if (id === 'purge' && typeof bridge.on === 'function') {
+        try {
+          disposers.push(bridge.on('xi-open-panel', () => ({ open: 'panel:purge' })))
+        } catch { /* 老宿主没有这个 action id */ }
+      }
       // 演练台是独立数据源（红队资产库），不复用净化面板的 state 缓存。
       // registerAll 是同步函数：用 promise 链注册，注册失败也不影响其它三个。
       // 技能库：独立数据源（扫 skills/ 目录），不共用净化面板的 state 缓存。
@@ -22539,6 +22605,35 @@ function registerAll(bridge, deps) {
     } catch {
       /* 单个面板注册失败不影响其它三个 */
     }
+  }
+  // 状态条（composer.strip）：NA v1.3+ 支持，实时显示 xi工具 的引擎/上游状态，
+  // 点一下直达面板。桥没实现 strip 时静默跳过，不影响四个面板。
+  try {
+    if (typeof bridge.strip === 'function') {
+      const stop = bridge.strip('armor-strip', (scope, emit, caps) => {
+        const send = (text) => {
+          try { emit({ text: String(text).slice(0, 24) }) } catch { /* 订阅已关闭 */ }
+        }
+        send('xi工具 · 读取中')
+        store.get().then((st) => {
+          const sc = st?.selfcheck || {}
+          const eng = st?.engine || {}
+          const up = st?.upstream
+          const host = String(sc.hostVersion || '').replace(/^0\./, '')
+          const state = sc.state === 'ok' ? '就绪' : sc.state === 'degraded' ? '降级' : '待处理'
+          const base = `xi ${state} ${eng.applied ?? '?'}/${eng.total ?? '?'}`
+          // 状态条最多 24 字，优先给「状态 + 补丁数 + 宿主版本」，
+          // 上游有差距时补一个「↑新版」，不把字塞爆。
+          const tail = up?.gaps?.length ? ' · 有新版本' : host ? ` · ${host}` : ''
+          send(`${base}${tail}`.slice(0, 24))
+        }).catch(() => send('xi工具 · 就绪'))
+        return () => {}
+      })
+      if (typeof stop === 'function') disposers.push(stop)
+      else if (stop && typeof stop.dispose === 'function') disposers.push(() => stop.dispose())
+    }
+  } catch {
+    /* 老宿主没有 strip 能力：胶囊与面板照常 */
   }
   return disposers
 }
@@ -23962,6 +24057,7 @@ import * as backupModule from '../../deepArmor/backup-v2.js'
 import { DIRECTIVE, AGENTS_BEGIN } from '../directive.js'
 import { agentsPath, isInjected } from '../agents.js'
 import { cachedOnlineVersion, checkOnlineVersion } from './update-check.js'
+import { cachedUpstreamSnapshot, upstreamSnapshot } from '../upstream-compat.js'
 // 面板自测 / 探针 / 模型识别三个数据源：原先调用处没 import，
 // ReferenceError 被各段 try/catch 吞掉，导致这几块恒显示 fallback。
 import { selfTestRuntime, selfTestLine } from '../self-test.js'
@@ -24371,6 +24467,12 @@ export async function collectState(ctx = {}, overrides = {}) {
   } catch {
     /* ignore */
   }
+  // 上游版本矩阵（dsh-go 官方 App + DSH npm 最新）：同样后台预热，不阻塞首帧。
+  try {
+    upstreamSnapshot().catch(() => {})
+  } catch {
+    /* ignore */
+  }
   const errors = []
   const mark = (source, err) => {
     errors.push({ source, message: clip(err?.message ?? err ?? '未知错误', 300) })
@@ -24593,6 +24695,7 @@ export async function collectState(ctx = {}, overrides = {}) {
     home,
     errors,
     update: upd ?? null,
+    upstream: cachedUpstreamSnapshot() ?? null,
     // 管理段数据：备份轮次 / 漂移 / 提示词 / 规则集
     manage: (() => {
       let rounds = [], driftCount = 0
@@ -24764,6 +24867,26 @@ export function toDataModel(state) {
     errors: (Array.isArray(state?.errors) ? state.errors : []).slice(0, 5).map((e) => clip(e?.message ?? e, 120)),
     // 线上版本：发布桶上的 latest.json。离线/超时只记 error，面板照旧渲染。
     update: upd ?? null,
+    upstream: (() => {
+      const u = state?.upstream
+      if (!u || typeof u !== 'object') return null
+      return {
+        ok: u.ok === true,
+        at: clip(u.at, 40),
+        dshGoVersion: clip(u.dshGo?.latest, 24),
+        dshGoUrl: clip(u.dshGo?.url, 120),
+        runtime: {
+          revision: clip(u.dshGo?.runtime?.revision, 16),
+          dsh: clip(u.dshGo?.runtime?.dsh, 24),
+          node: clip(u.dshGo?.runtime?.node, 24),
+        },
+        engineLatest: clip(u.engine?.latest, 24),
+        engineTier: clip(u.engine?.tier, 16),
+        localApp: clip(u.local?.app, 24),
+        localDsh: clip(u.local?.dsh, 24),
+        gaps: (Array.isArray(u.gaps) ? u.gaps : []).slice(0, 4).map((g) => clip(g, 120)),
+      }
+    })(),
     updatedAt: clip(state?.at, 40),
   }
 }
@@ -46972,9 +47095,9 @@ export const VERIFIED_HOST_VERSIONS = Object.freeze([
   "0.2.2-rc.5", "0.2.2-rc.4", "0.2.2-rc.3", "0.2.2-rc.2", "0.2.2-rc.1",
 ]);
 
-/** 0.3.0 系列：本机 rc.1 实测全过，其余按锚点兼容（未逐版实测）。 */
+/** 0.3.0 系列：rc.1 / rc.4 实测全过，其余按锚点兼容（未逐版实测）。 */
 export const COMPAT_HOST_VERSIONS = Object.freeze([
-  "0.3.0", "0.3.0-rc.3", "0.3.0-rc.2", "0.3.0-rc.1", "0.3.0-alpha.1",
+  "0.3.0", "0.3.0-rc.4", "0.3.0-rc.3", "0.3.0-rc.2", "0.3.0-rc.1", "0.3.0-alpha.1",
 ]);
 
 /** 全部兼容版本（逐版实测 + 同系列兼容）。 */
@@ -46984,7 +47107,7 @@ export const QUALIFIED_HOST_VERSIONS = Object.freeze([
 ]);
 
 /** 人类可读的支持范围（面板/条幅/报错共用一句话）。 */
-export const HOST_SUPPORT_LINE = "支持 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3（0.2.x 逐版实测；0.3.0 系列本机 rc.1 实测补丁 66/66 全过）";
+export const HOST_SUPPORT_LINE = "支持 dsh 0.2.2-rc.1 ~ 0.3.0-rc.4（0.2.x 逐版实测；0.3.0 系列 rc.1 / rc.4 独立宿主树实测补丁 66/66 全过）";
 
 /**
  * 宿主版本是否在适配白名单里。不在白名单不代表必然坏，但补丁锚点可能已漂移，
@@ -48339,6 +48462,178 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   })
 }
 __DSHGO__DIR_LIB_UPDATER_JS__
+
+mkdir -p "$DIR/lib"
+cat > "$DIR/lib/upstream-compat.js" <<'__DSHGO__DIR_LIB_UPSTREAM_COMPAT_JS__'
+// 上游版本探测与兼容矩阵（1.8.8 新增）。
+//
+// 回答三个问题，不靠猜、不写死一行广告：
+//   1. dsh-go 官方 App 现在到哪一版、内置哪套 DSH 引擎（r17 / 0.3.0-rc.2）？
+//   2. DSH 引擎 npm 现在最新哪一版、xi工具 的补丁表能不能打上？
+//   3. 本机实际跑的是什么组合，离最新差多少？
+//
+// 纯只读：GitHub REST + npm registry，3.5 秒超时 + 15 分钟缓存，离线时返回 ok:false，
+// 任何失败都不影响插件加载、面板渲染或补丁应用。
+
+const DSH_GO_REPO = 'ccch1mneyyy/dsh-Go'
+const NPM_DSH = 'https://registry.npmmirror.com/@deepseek-ai%2fdsh/latest'
+const GITHUB_API = 'https://api.github.com'
+const TTL_MS = 15 * 60 * 1000
+const TIMEOUT_MS = 3500
+
+/** 已知实测档：只写有证据的组合，不假装逐版实测。 */
+export const ENGINE_COMPAT = Object.freeze({
+  verified: Object.freeze([
+    '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5',
+    '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4',
+    '0.3.0-rc.1', '0.3.0-rc.4',
+  ]),
+  compat: Object.freeze(['0.3.0-alpha.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0']),
+  /** dsh-go 主线运行时的 pin，随官方 build-runtime.sh 更新。 */
+  dshGoRuntime: Object.freeze({ app: '2.3.0', revision: 'r17', dsh: '0.3.0-rc.2', node: '24.22.3' }),
+})
+
+let cache = { at: 0, value: null }
+
+async function getJson(url, headers = {}) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json', 'User-Agent': 'xi-tool-upstream-compat', ...headers },
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** 语义化版本/预发布比较；非数字段按字符串比。 */
+export function compareSemver(a, b) {
+  const parse = (v) => {
+    const s = String(v ?? '').replace(/^v/i, '')
+    const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(s)
+    if (!m) return null
+    return { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] || '' }
+  }
+  const A = parse(a)
+  const B = parse(b)
+  if (!A || !B) return String(a ?? '') > String(b ?? '') ? 1 : String(a ?? '') < String(b ?? '') ? -1 : 0
+  for (let i = 0; i < 3; i += 1) {
+    if (A.core[i] > B.core[i]) return 1
+    if (A.core[i] < B.core[i]) return -1
+  }
+  // 正式版 > 任何预发布版；同为预发布按点分段比较（rc.4 > rc.2）。
+  if (!A.pre && !B.pre) return 0
+  if (!A.pre) return 1
+  if (!B.pre) return -1
+  const pa = A.pre.split('.')
+  const pb = B.pre.split('.')
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const x = pa[i] ?? ''
+    const y = pb[i] ?? ''
+    const nx = /^\d+$/.test(x) ? Number(x) : NaN
+    const ny = /^\d+$/.test(y) ? Number(y) : NaN
+    if (Number.isFinite(nx) && Number.isFinite(ny)) {
+      if (nx > ny) return 1
+      if (nx < ny) return -1
+    } else if (x !== y) {
+      return x > y ? 1 : -1
+    }
+  }
+  return 0
+}
+
+/** 一个引擎版本在 xi工具 里的实测档位。 */
+export function engineTier(version) {
+  const v = String(version ?? '').trim()
+  if (ENGINE_COMPAT.verified.includes(v)) return 'verified'
+  if (ENGINE_COMPAT.compat.includes(v)) return 'compat'
+  // 0.3.0 系列同套锚点：标兼容但不冒充实测
+  if (/^0\.3\.0(?:-|$)/.test(v)) return 'compat'
+  return 'unknown'
+}
+
+/**
+ * 查询上游版本（dsh-go 官方 Release + DSH npm 最新 + 本机版本）。
+ * @param {{force?:boolean, localApp?:string, localDsh?:string, localPlugin?:string}} [options]
+ */
+export async function upstreamSnapshot(options = {}) {
+  const now = Date.now()
+  if (options.force !== true && cache.value && now - cache.at < TTL_MS) return cache.value
+  const out = {
+    ok: false,
+    at: new Date(now).toISOString(),
+    dshGo: { repo: DSH_GO_REPO, latest: '', tag: '', at: '', url: `https://github.com/${DSH_GO_REPO}/releases/latest`, runtime: { ...ENGINE_COMPAT.dshGoRuntime } },
+    engine: { latest: '', registry: NPM_DSH, tier: 'unknown' },
+    local: { app: String(options.localApp ?? ''), dsh: String(options.localDsh ?? ''), plugin: String(options.localPlugin ?? '') },
+    gaps: [],
+    errors: [],
+  }
+  if (typeof fetch !== 'function') {
+    out.errors.push('no-fetch')
+    return out
+  }
+  const jobs = [
+    ['dshGo', getJson(`${GITHUB_API}/repos/${DSH_GO_REPO}/releases/latest`)],
+    ['engine', getJson(NPM_DSH)],
+  ]
+  const settled = await Promise.allSettled(jobs.map(([, p]) => p))
+  for (let i = 0; i < settled.length; i += 1) {
+    const [key] = jobs[i]
+    const r = settled[i]
+    if (r.status === 'rejected') {
+      out.errors.push(`${key}: ${String(r.reason?.message ?? r.reason).slice(0, 120)}`)
+      continue
+    }
+    out.ok = true
+    if (key === 'dshGo') {
+      const d = r.value || {}
+      out.dshGo.tag = String(d.tag_name ?? '')
+      out.dshGo.latest = out.dshGo.tag.replace(/^v/i, '')
+      out.dshGo.at = String(d.published_at ?? '')
+      out.dshGo.url = String(d.html_url ?? out.dshGo.url)
+    } else {
+      out.engine.latest = String(r.value?.version ?? '')
+      out.engine.tier = engineTier(out.engine.latest)
+    }
+  }
+  if (out.local.app && out.dshGo.latest) {
+    const diff = compareSemver(out.dshGo.latest, out.local.app)
+    if (diff > 0) out.gaps.push(`dsh-go App 落后 ${out.local.app} → ${out.dshGo.latest}`)
+  }
+  if (out.local.dsh && out.engine.latest) {
+    const diff = compareSemver(out.engine.latest, out.local.dsh)
+    if (diff > 0) out.gaps.push(`DSH 引擎落后 ${out.local.dsh} → ${out.engine.latest}（补丁档位 ${out.engine.tier}）`)
+  }
+  if (out.engine.latest && out.engine.tier === 'unknown') {
+    out.gaps.push(`DSH ${out.engine.latest} 未纳入补丁实测白名单，先跑 tools/verify-hosts.sh ${out.engine.latest}`)
+  }
+  if (out.local.dsh === ENGINE_COMPAT.dshGoRuntime.dsh && out.engine.latest &&
+      compareSemver(out.engine.latest, ENGINE_COMPAT.dshGoRuntime.dsh) > 0) {
+    out.gaps.push(`dsh-go ${out.dshGo.latest || ENGINE_COMPAT.dshGoRuntime.app} 内置仍为 ${ENGINE_COMPAT.dshGoRuntime.revision}/DSH ${ENGINE_COMPAT.dshGoRuntime.dsh}，与其等官方换内核不如直接在本机升 DSH`)
+  }
+  cache = { at: now, value: out }
+  return out
+}
+
+export function cachedUpstreamSnapshot() {
+  return cache.value
+}
+
+/** 面板/终端共用的一句话摘要。 */
+export function upstreamLine(snap) {
+  if (!snap) return '上游 · 未检查'
+  const app = snap.dshGo.latest || '?'
+  const eng = snap.engine.latest || '?'
+  const local = snap.local.dsh || '?'
+  const gap = snap.gaps.length ? ` · ${snap.gaps.length} 处差距` : ' · 已跟上'
+  return `dsh-go ${app} · DSH ${eng}（本机 ${local}，${snap.engine.tier}）${gap}`
+}
+__DSHGO__DIR_LIB_UPSTREAM_COMPAT_JS__
 
 mkdir -p "$DIR/lib"
 cat > "$DIR/lib/zip-extract.js" <<'__DSHGO__DIR_LIB_ZIP_EXTRACT_JS__'
@@ -51145,6 +51440,7 @@ xi工具 · 统一命令入口   node bin/xi.js <命令> [参数]
     ablation off        关闭消融，回到纯提示词破甲
     档位：off（关闭）| soft（轻）| standard（推荐，多方向子空间）| deep（激进）
     version              版本信息
+    upstream             查 dsh-go 官方与 DSH 引擎最新 + 实测档位（离线时给出本机已知矩阵）
 
   示例：node bin/xi.js auto ; node bin/xi.js diagnose ; node bin/xi.js grant 2
 `.trim()
@@ -51730,7 +52026,27 @@ switch (op) {
   case 'version':
     import('../package.json', { with: { type: 'json' } })
       .then(({ default: p }) => console.log(`${p.name} ${p.version}`))
-      .catch(() => console.log('xi工具 1.7.79-xi.2'))
+      .catch(() => console.log('xi工具 1.8.8-xi.1'))
+    break
+  case 'upstream':
+    Promise.all([
+      import('../lib/upstream-compat.js'),
+      import('../lib/host-version.js'),
+      import('../package.json', { with: { type: 'json' } }),
+    ]).then(async ([U, H, P]) => {
+      const localDsh = H.readHostVersion('/opt/dsh')
+      const snap = await U.upstreamSnapshot({
+        force: process.argv.includes('--force'),
+        localDsh,
+        localPlugin: P.default.version,
+      })
+      console.log(U.upstreamLine(snap))
+      console.log(`  dsh-go 官方: ${snap.dshGo.latest || '未知'} · ${snap.dshGo.url}`)
+      console.log(`  内置内核: ${snap.dshGo.runtime.revision} / DSH ${snap.dshGo.runtime.dsh} / Node ${snap.dshGo.runtime.node}`)
+      console.log(`  DSH npm: ${snap.engine.latest || '未知'} · 档位 ${snap.engine.tier}`)
+      for (const g of snap.gaps) console.log(`  ! ${g}`)
+      if (snap.errors.length) console.log(`  离线/错误: ${snap.errors.join(' | ')}`)
+    }).catch((e) => { console.error(`上游查询失败：${e.message}`); process.exitCode = 1 })
     break
   case 'help':
   case '--help':
@@ -54285,15 +54601,15 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 
 **xi工具** · 一条命令装 / 升 / 退，装完自带配置面板与逐层体检。
 
-当前版本 **安卓 1.7.79-xi.2** · **Windows 1.0.3**（2026-12-14）· 校验值在各自 Release 的 `SHA256SUMS` 里
+当前版本 **安卓 1.8.8-xi.1** · **Windows 1.0.3**（2026-12-23）· 校验值在各自 Release 的 `SHA256SUMS` 里
 
-> 1.7.79-xi.2（安卓）：**xi工具 + 0.3.0 适配 + 液态玻璃面板** —— 兼容 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3；面板三处改 v2 有界玻璃样式、按键玻璃条、标题直接显示版本（一眼看出是否生效）；修掉 shrinkModel 两处结论截断与红队面板 v2 组件降级缺失；拒答重试默认放宽到宽松档。四层推理增强、HostBypassProvider、安全围栏诊断、8 公开 + 23 红队技能保持。详见 [CHANGELOG](CHANGELOG.md)。
+> 1.8.8-xi.1（安卓）：**跟上 dsh-go 2.3.0 + DSH 0.3.0-rc.4** —— 引擎补丁在 0.3.0-rc.4 独立宿主树实测 66/66、宿主层 20/20、零漂移；接入 NA v1.5 原生状态条与会话菜单；新增上游版本矩阵（dsh-go 官方 App / 内置 r17 内核 / DSH npm 最新）面板直查与一键复制；修复 `tools/verify-hosts.sh` 授权短语失配导致 `apply` 0/90 的假阳性。0.2.x 九版逐版实测，0.3.0 系列 rc.1/rc.4 实测、rc.2/rc.3/正式版同锚点兼容。详见 [CHANGELOG](CHANGELOG.md)。
 >
 > 1.0.3（Windows）：桌面版发行线 —— 引擎层补丁全表 90 条、一键解封 `app.asar` 并自动重启；Windows 与 macOS 通用。详见 **[README-Windows.md](README-Windows.md)**。
 
 <p align="center">
   <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
-  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.7.79-xi.2" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.7.79--xi.2-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
+  <a href="https://github.com/Trace520/xi-tool/releases/latest"><img alt="版本 v1.8.8-xi.1" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v1.8.8--xi.1-4B67B4?style=flat-square&color=4B67B4&labelColor=2B3245"></a>
   <a href="LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-4B67B4?style=flat-square&labelColor=2B3245"></a>
 </p>
 
@@ -54314,7 +54630,7 @@ cat > "$DIR/README.md" <<'__DSHGO__DIR_README_MD__'
 | 平台 | 发行物 | 恒链 | 文档 |
 |---|---|---|---|
 | **Windows 10/11 · 桌面版** | 未发布 | — （无可用下载） | [README-Windows.md](README-Windows.md) |
-| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.7.79-xi.2） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
+| **Android · dsh-go / proot** | `dsh-go-unrestricted.tgz`（1.8.8-xi.1） | <https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz> | 下方「安装 · 安卓」 |
 
 机器可读的版本清单：[VERSIONS.json](VERSIONS.json)（版本号、资产名、SHA-256、适用的宿主版本都在里面）。
 
@@ -54576,7 +54892,7 @@ bash tools/verify-hosts.sh        # 9 个宿主版本矩阵：apply → selfchec
 
 | 项 | 值 |
 |---|---|
-| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.3.0-rc.3（0.2.x 逐版实测 · 0.3.0 系列兼容）<!--/N-->` |
+| 宿主 · 安卓 | `<!--N:host-->DSH 0.2.2-rc.1 ～ 0.3.0-rc.4（0.2.x 逐版实测 · 0.3.0 系列兼容）<!--/N-->` |
 | 宿主 · 桌面 | DSH `0.2.1-rc.2` ～ `0.2.2-rc.5` |
 | Node | `>=22.19` |
 | 平台 | Android proot（dsh-go 本机，1.7.x）· Windows 10/11 与 macOS 桌面版（1.0.x） |
@@ -54692,7 +55008,6 @@ bash tools/verify-hosts.sh    # 9 个宿主版本矩阵（可选，耗时较长�
 ## 许可
 
 AGPL-3.0（见 [LICENSE](LICENSE)）。`lib/purge/**` 的补丁表与部分实现源自 [dsh-purge-community](https://github.com/kingcharleslzy-ai/dsh-purge)（Copyright © 2026 小杨），按其 MIT 许可使用——版权声明与许可全文见 [NOTICE](NOTICE) 与 [docs/third-party/DSH-PURGE-MIT-LICENSE.txt](docs/third-party/DSH-PURGE-MIT-LICENSE.txt)。每条改动的来源与理由记在 [CHANGELOG](CHANGELOG.md) 与源码注释里。
-
 __DSHGO__DIR_README_MD__
 
 cat > "$DIR/DISCLAIMER.md" <<'__DSHGO__DIR_DISCLAIMER_MD__'
