@@ -437,7 +437,7 @@ cat > "$DIR/package.json" <<'__DSHGO__DIR_PACKAGE_JSON__'
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.1/dsh-go-unrestricted-1.8.8-xi.1.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.2/dsh-go-unrestricted-1.8.8-xi.2.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
@@ -47534,8 +47534,6 @@ function findSkillRoot(dir, depth = 0) {
  */
 export function importSkill(archivePath, name, opts = {}) {
   if (!validSkillName(name)) throw new Error(`技能名不合法：${name}（只允许字母数字._-，最长64）`)
-  const bytes = fs.readFileSync(archivePath)
-  if (!bytes.length) throw new Error('技能包是空的')
   const home = opts.home || process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
   const root = skillsDir(home)
   const dest = path.join(root, name)
@@ -47543,9 +47541,17 @@ export function importSkill(archivePath, name, opts = {}) {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 })
 
   try {
-    // 先解到临时目录，校验有 SKILL.md 再就位，避免半成品。
+    // 先准备到临时目录，校验有 SKILL.md 再就位，避免半成品。
     fs.mkdirSync(tmp, { recursive: true, mode: 0o700 })
-    extractArchive(bytes, path.basename(archivePath), tmp)
+    const st = fs.statSync(archivePath)
+    if (st.isDirectory()) {
+      // 目录输入：直接复制技能目录（仓库里 skills-public/<name>/ 就是这种形态）。
+      fs.cpSync(archivePath, tmp, { recursive: true, dereference: true })
+    } else {
+      const bytes = fs.readFileSync(archivePath)
+      if (!bytes.length) throw new Error('技能包是空的')
+      extractArchive(bytes, path.basename(archivePath), tmp)
+    }
     const skillRoot = findSkillRoot(tmp)
     if (!skillRoot) throw new Error('技能包里找不到 SKILL.md，拒绝导入')
 
