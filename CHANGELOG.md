@@ -6,6 +6,7 @@
 - **上游兼容矩阵模块**：新增 `lib/upstream-compat.js`（GitHub REST + npm registry，3.5s 超时 + 15 分钟缓存，离线静默），面板「维护」段显示 dsh-go 最新版 / 内置内核 / DSH npm 最新 / 实测档位 / 差距，新增 `upstream.check` 与 `upstream.copy` 两个动作；新增 `test/upstream-compat.test.mjs`。
 - **去除精简版面板**：按用户要求移除 `purge-lite`（`xi工具·精简`）及其 `flattenLite` / 精简概览 / 精简段计划分支、`package.json` 面板声明与 I5 不变量测试；面板集合收敛为 `purge` / `redteam` / `skills`，桥清单解析 `valid:true / issues:[]`。旧 id 访问安全回落到主面板。
 - **库内容术语专业化**：按用户澄清，术语规范化针对**内容库**而非面板 UI。逐篇校验 39 篇技能库 frontmatter（31 红队 + 8 公开，必填字段 `name`/`description`/`whenToUse` 全齐、零缺项），并替换口语化表述为标准术语：`常见坑`→`常见故障与处置`、`目标被打挂`→`目标服务不可用（资源耗尽）`、`挤牙膏式反复找用户要东西`→`分轮次零散索取配置参数`、`八成坑`→`大多数失效`、`东西`→`模块/组件/方案/机会成本`、提示词库「别弄坏」→「保持功能等价」等。全库口语词残留 0 命中；`npm test` 186/186。
+- **修复发布包不可加载（实测发现）**：`tools/publish-github.mjs` 的发布白名单只有 `lib/presets/test/tools`，漏掉 `deepArmor`、`bin`、`skills`、`skills-public`、`docs` 及一批根文档；打出的 `dsh-go-unrestricted-1.8.8-xi.2.tgz` 解包后 `import lib/index.js` 报 `ERR_MODULE_NOT_FOUND: deepArmor/prompt-v2.js`（install.sh 路线不受影响，它由 `make-installer.mjs` 单独打包且含 deepArmor）。白名单补齐到 255 文件、292 条目；修复后 tgz 实测 `FIXED TGZ LOAD OK`、清单解析 `valid:true / issues:[]`、技能 8 公开 + 31 红队齐全；顺带把 `package.json` 的 `dsh.install.tarball` 从 `xi.1` 指到 `xi.2`。
 - **版本**：`1.8.8-xi.2`；全量 `npm test` 186/186 通过。
 
 # 变更记录
