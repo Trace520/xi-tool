@@ -1,10 +1,11 @@
-## 1.8.8-xi.1 · 跟上 dsh-go 2.3.0 与 DSH 0.3.0-rc.4（2026-12-23）
+## 1.8.8-xi.2 · 跟上 dsh-go 2.3.0 与 DSH 0.3.0-rc.4（2026-12-23）
 - **上游版本核查**：dsh-go 官方 `ccch1mneyyy/dsh-Go` 最新 `2.3.0`（2026-12-22，Skydive 实验室 / macOS+Linux 桌面三端 / 蜂巢 Super Agent）；其 `runtime/build-runtime.sh` 主线仍 pin `r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5`。官方 DSH npm 最新 `0.3.0-rc.4`。结论：App 外壳升了，内核没换，xi工具 的补丁需独立跟进 0.3.0-rc.4。
 - **0.3.0-rc.4 实测**：`tools/verify-hosts.sh 0.3.0-rc.4` 独立宿主树全链路 `status → apply → selfcheck → drift → revert`，补丁 58 本次生效 + 9 已有 + 0 未命中、自检宿主 20/20 层、补丁 66/66、零漂移。顺带修复验证脚本 `--ack` 短语与 `consent-cli.mjs` 要求不匹配（旧短语导致授权被拒、`apply` 静默 0/90 的假阳性）。
 - **兼容声明**：`lib/selfcheck.js` 白名单与 `HOST_SUPPORT_LINE` 扩到 `0.3.0-rc.4`；`package.json` 的 `dshReleases` / `VERSIONS.json` 同步；`test/selfcheck.test.mjs` 覆盖 rc.4。
 - **NA v1.5 原生能力**：`package.json` 补 `composer.strip`（`armor-strip` 实时状态条，点与直达面板）与 `session.actions`（`xi-open-panel`），`lib/panel/index.js` 注册 strip 数据流与会话动作；用 dsh-go 桥清单解析器实测 `valid:true / issues:[] / 1477 B`。
 - **上游兼容矩阵模块**：新增 `lib/upstream-compat.js`（GitHub REST + npm registry，3.5s 超时 + 15 分钟缓存，离线静默），面板「维护」段显示 dsh-go 最新版 / 内置内核 / DSH npm 最新 / 实测档位 / 差距，新增 `upstream.check` 与 `upstream.copy` 两个动作；新增 `test/upstream-compat.test.mjs`。
-- **版本**：`1.8.8-xi.1`；全量 `npm test` 186/186 通过。
+- **去除精简版面板**：按用户要求移除 `purge-lite`（`xi工具·精简`）及其 `flattenLite` / 精简概览 / 精简段计划分支、`package.json` 面板声明与 I5 不变量测试；面板集合收敛为 `purge` / `redteam` / `skills`，桥清单解析 `valid:true / issues:[]`。旧 id 访问安全回落到主面板。
+- **版本**：`1.8.8-xi.2`；全量 `npm test` 186/186 通过。
 
 # 变更记录
 
