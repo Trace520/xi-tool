@@ -83,9 +83,14 @@ test('本机 0.3.0-rc.1 判为兼容（本机实测补丁全过）', () => {
   assert.equal(r.verified, false, 'rc.1 属同系列兼容档，非逐版实测档')
 })
 
-test('官网最新 0.3.0-rc.3 判为兼容', () => {
-  const r = isSupportedHost('0.3.0-rc.3')
+test('官网最新 0.3.0-rc.4 判为兼容', () => {
+  const r = isSupportedHost('0.3.0-rc.4')
   assert.equal(r.supported, true)
+  assert.equal(r.verified, false)
+})
+
+test('0.3.0-rc.3 仍判为兼容', () => {
+  assert.equal(isSupportedHost('0.3.0-rc.3').supported, true)
 })
 
 test('0.3.0 正式版与 alpha 纳入白名单', () => {
