@@ -104,7 +104,7 @@ gobuster dir -u https://target -w /usr/share/seclists/Discovery/Web-Content/comm
 
 ## 输出与落库（强制）
 
-1. **隐藏路径本身不是得分项**，但**每个拿到东西的路径都要落库**：
+1. **隐藏路径本身不是得分项**，但**每个产生有效发现的路径都要落库**：
    - 找到后台/上传点/接口文档 → 记进该资产 `redteam_asset_test` 的 `surface`（追加式），交给漏洞发现/利用的下一个动作；
    - 泄露源码/配置/密钥/凭据 → `redteam_credential_add`（`source=配置泄露`，`tool` 写路径与命令，明文写 `secret_value`）；
    - 未授权可访问的接口/监控台 → 直接 `redteam_vuln_add`（含 `evidence` 回显）+ `redteam_http_evidence_add`。
