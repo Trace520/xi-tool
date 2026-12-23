@@ -4,16 +4,16 @@
     "updated": "2026-12-23",
     "android": {
         "line": "1.7.x",
-        "version": "1.8.8-xi.1",
+        "version": "1.8.8-xi.2",
         "released": "2026-12-23",
         "channel": "stable",
-        "release_tag": "v1.8.8-xi.1",
-        "asset": "dsh-go-unrestricted-1.8.8-xi.1.tgz",
+        "release_tag": "v1.8.8-xi.2",
+        "asset": "dsh-go-unrestricted-1.8.8-xi.2.tgz",
         "url": "https://github.com/Trace520/xi-tool/releases/latest/download/dsh-go-unrestricted.tgz",
-        "versioned_url": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.1/dsh-go-unrestricted-1.8.8-xi.1.tgz",
+        "versioned_url": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.2/dsh-go-unrestricted-1.8.8-xi.2.tgz",
         "installer": "https://github.com/Trace520/xi-tool/releases/latest/download/install.sh",
-        "size": 1849440,
-        "sha256": "8ff2c0b47718bb80d70390a89f014f7ca75cd8c8f16158eee91b50af75371958",
+        "size": 1847081,
+        "sha256": "b83b9c2b341bc38364254541673e63099c860861e48768416712fdb879daeacb",
         "packages": 1,
         "platforms": [
             "Android (dsh-go / proot)"
@@ -44,10 +44,11 @@
         },
         "docs": "README.md",
         "notes": "releases/latest 指向这条版本线",
-        "installer_sha256": "80f4cc0b453012004814eea2e11aadc4a1207f30cbd78a41515d833c0d34fd5f",
-        "built_at": "2026-12-23T02:05:00Z",
+        "installer_sha256": "10ae7e673e7488ee2179a2e612fb5d15c13ddd5a3deb663ce299f203ca14b1a5",
+        "built_at": "2026-12-23T03:38:20.480Z",
         "legal_skill": "skills-public/cn-criminal-law（SKILL.md）+ LEGAL-CN.md；提示词层常开",
-        "installer_size": 2876695
+        "installer_size": 2872319,
+        "updated": "2026-12-23"
     },
     "desktop": {
         "status": "unreleased",
