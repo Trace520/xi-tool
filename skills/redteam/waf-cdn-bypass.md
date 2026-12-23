@@ -78,7 +78,7 @@ python3 dirsearch.py -u https://TARGET -w WORDLIST --bypass=403
 
 - 源站 IP：落 `redteam_asset`（category=`cdn-origin`），附验证命令与页面相似度。
 - WAF 绕过：落 `redteam_finding`（category=`waf-bypass`），附绕过前后的响应对比。
-- **红线**：绕过成功后恢复限速，不要拿绕过通道做大规模扫描，防止把源站打挂暴露测试行为。
+- **红线**：绕过成功后恢复限速，不要拿绕过通道做大规模扫描，防止源站因资源耗尽而不可用，暴露测试行为。
 
 ## 参考
 
