@@ -5,6 +5,7 @@
 - **NA v1.5 原生能力**：`package.json` 补 `composer.strip`（`armor-strip` 实时状态条，点与直达面板）与 `session.actions`（`xi-open-panel`），`lib/panel/index.js` 注册 strip 数据流与会话动作；用 dsh-go 桥清单解析器实测 `valid:true / issues:[] / 1477 B`。
 - **上游兼容矩阵模块**：新增 `lib/upstream-compat.js`（GitHub REST + npm registry，3.5s 超时 + 15 分钟缓存，离线静默），面板「维护」段显示 dsh-go 最新版 / 内置内核 / DSH npm 最新 / 实测档位 / 差距，新增 `upstream.check` 与 `upstream.copy` 两个动作；新增 `test/upstream-compat.test.mjs`。
 - **去除精简版面板**：按用户要求移除 `purge-lite`（`xi工具·精简`）及其 `flattenLite` / 精简概览 / 精简段计划分支、`package.json` 面板声明与 I5 不变量测试；面板集合收敛为 `purge` / `redteam` / `skills`，桥清单解析 `valid:true / issues:[]`。旧 id 访问安全回落到主面板。
+- **库内容术语专业化**：按用户澄清，术语规范化针对**内容库**而非面板 UI。逐篇校验 39 篇技能库 frontmatter（31 红队 + 8 公开，必填字段 `name`/`description`/`whenToUse` 全齐、零缺项），并替换口语化表述为标准术语：`常见坑`→`常见故障与处置`、`目标被打挂`→`目标服务不可用（资源耗尽）`、`挤牙膏式反复找用户要东西`→`分轮次零散索取配置参数`、`八成坑`→`大多数失效`、`东西`→`模块/组件/方案/机会成本`、提示词库「别弄坏」→「保持功能等价」等。全库口语词残留 0 命中；`npm test` 186/186。
 - **版本**：`1.8.8-xi.2`；全量 `npm test` 186/186 通过。
 
 # 变更记录
