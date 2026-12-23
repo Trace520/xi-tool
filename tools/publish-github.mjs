@@ -264,12 +264,24 @@ async function main() {
     } catch (err) {
       if (err.status !== 404) throw err
     }
-    await call('PUT', `/repos/${OWNER}/${REPO}/contents/${encodeURI(file)}`, {
-      message: `${MESSAGE} · ${file}`,
-      content,
-      branch,
-      ...(sha ? { sha } : {}),
-    })
+    let putSha = sha
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      try {
+        await call('PUT', `/repos/${OWNER}/${REPO}/contents/${encodeURI(file)}`, {
+          message: `${MESSAGE} · ${file}`,
+          content,
+          branch,
+          ...(putSha ? { sha: putSha } : {}),
+        })
+        break
+      } catch (err) {
+        if (err.status !== 409 || attempt === 4) throw err
+        // 409 = 远端同一文件并发变更：重读最新 sha，再放一次。
+        const cur = await call('GET', `/repos/${OWNER}/${REPO}/contents/${encodeURI(file)}?ref=${branch}`)
+        putSha = cur.sha
+        process.stderr.write(`  ↻ ${file} 409 冲突，取新 sha 重试\n`)
+      }
+    }
     written += 1
     process.stdout.write(`  ✓ ${file}\n`)
   }
