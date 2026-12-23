@@ -92,7 +92,7 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.1/dsh-go-unrestricted-1.8.8-xi.1.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.2/dsh-go-unrestricted-1.8.8-xi.2.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
