@@ -1,7 +1,7 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.8.8-xi.1",
-  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.4（0.2.x 九版逐版独立宿主树实测，0.3.0 系列 rc.1/rc.4 实测补丁 66/66、宿主层 20/20；dsh-go 2.3.0 / NA v1.5 原生状态条与会话菜单；tools/verify-hosts.sh 可复跑）。",
+  "version": "1.8.8-xi.2",
+  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 90 条，本机实测 66/66）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.4（0.2.x 九版逐版独立宿主树实测，0.3.0 系列 rc.1/rc.4 实测补丁 66/66、宿主层 20/20；dsh-go 2.3.0 / NA v1.5 原生状态条与会话菜单；tools/verify-hosts.sh 可复跑）。",
   "author": "YG",
   "license": "AGPL-3.0",
   "type": "module",
@@ -168,19 +168,6 @@
           "placement": [
             "session.tab",
             "chat.panel",
-            "features"
-          ],
-          "presentation": "sheet"
-        },
-        {
-          "id": "purge-lite",
-          "title": {
-            "zh": "xi工具·精简",
-            "en": "xi Tool Lite"
-          },
-          "icon": "summary",
-          "placement": [
-            "session.tab",
             "features"
           ],
           "presentation": "sheet"
