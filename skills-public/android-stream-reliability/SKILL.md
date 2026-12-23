@@ -1,6 +1,6 @@
 ---
 name: android-stream-reliability
-description: 安卓端 AI 流式连接断连排查与修复：网络切换换池、后台流式前台服务、蜂窝 NAT 心跳、流式 readTimeout=0、MCP/WebView/回环适配。按安卓特有的三类失效机制组织，不绑定具体网络库。
+description: 安卓端 AI 流式连接断连排查与修复：网络切换重建连接池、后台流式前台服务、蜂窝 NAT 心跳、流式 readTimeout=0、MCP/WebView/回环适配。按安卓特有的三类失效机制组织，不绑定具体网络库。
 whenToUse: 安卓端 AI 流式响应卡住、切网后持续超时、后台切回前台流已断、蜂窝网络下静默断开、MCP 在 RN/Expo 连不上、WebView 里 AI API 跨域失败、localhost 端点不通。也用于定位「浏览器能连、App 连不上」的客户端连接生命周期问题。
 ---
 
@@ -39,7 +39,7 @@ cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback()
 })
 ```
 
-退而求其次：切网后对在用外网连接给 20 秒宽限期，期间收到任何字节就保留，一个字节没收到就主动关闭并报成**可重试错误**（不要等满默认流空闲超时）。"换池"是更干净的一刀切。
+退而求其次：切网后对在用外网连接给 20 秒宽限期，期间收到任何字节就保留，一个字节没收到就主动关闭并报成**可重试错误**（不要等满默认流空闲超时）。"换池"是更彻底的连接重建策略。
 
 ## 第二层：后台流式 → 前台服务
 
