@@ -1,7 +1,7 @@
 // buildView 不变量回归：把审查时构造的反例固化成测试，防止再次引入。
 // I1: 返回的视图本身必须落在预算内（门禁作用于 adapt 之后的视图，不是之前）。
 // I2: 同输入逐字节确定。I3: adaptView 幂等。I6: 未知 id 回落。I7: 非对象 state 健壮。
-// I5: 精简版必须保留可交互按钮，不能退化成只读死面板。
+// I5: 精简版已移除，PANEL_IDS 不得再包含 purge-lite；未知 id 回落 purge。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -82,21 +82,15 @@ test('I3) adaptView 幂等', () => {
   assert.equal(once, twice)
 })
 
-// ── I5：精简版保留按钮 ─────────────────────────────────────────────────
-test('I5) purge-lite 保留可交互按钮，且两端逐字节一致', () => {
-  const a = JSON.stringify(buildView(richState(), CAPS_V2, 'purge-lite'))
-  const b = JSON.stringify(buildView(richState(), CAPS_V1, 'purge-lite'))
-  assert.equal(a, b, '精简版桌面/手机渲染必须一致')
-  const view = JSON.parse(a)
-  let actionCount = 0
-  const walk = (n) => {
-    if (!n || typeof n !== 'object') return
-    if (Array.isArray(n)) return n.forEach(walk)
-    if (n.type === 'actions') actionCount += 1
-    Object.values(n).forEach(walk)
-  }
-  walk(view)
-  assert.ok(actionCount > 0, '精简版不能是只读死面板，必须保留 actions 按钮')
+// ── I5：purge-lite 已移除 ───────────────────────────────────────────────
+test('I5) 精简版 purge-lite 不在面板清单里', () => {
+  assert.ok(!PANEL_IDS.includes('purge-lite'))
+  assert.deepEqual([...PANEL_IDS].sort(), ['purge', 'redteam'])
+  assert.equal(
+    JSON.stringify(buildView(richState(), CAPS_V2, 'purge-lite')),
+    JSON.stringify(buildView(richState(), CAPS_V2, 'purge')),
+    '旧 id 访问时安全回落到主面板，不报错',
+  )
 })
 
 // ── I6：未知 id 回落 ───────────────────────────────────────────────────
