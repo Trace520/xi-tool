@@ -1,7 +1,7 @@
 {
   "name": "dsh-go-unrestricted",
-  "version": "1.7.79-xi.2",
-  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.3（0.2.x 九版逐版独立宿主树实测，0.3.0 系列本机 rc.1 实测补丁 66/66、宿主层 20/20；tools/verify-hosts.sh 可复跑）。",
+  "version": "1.8.8-xi.1",
+  "description": "xi工具：把宿主默认的逐次审批、沙箱围栏、重复确认调成直通 —— 引擎层补丁（全表 85 条）+ 自检矩阵 + 三个模式预设 + 手机原生面板；内置 REA 与 Craft Anything 两套逆向工具链（按白名单裁剪工具表，引擎走官方源更新）、一键更新下载校验与排障诊断包；一条命令装完，适配 dsh 0.2.2-rc.1 ~ 0.3.0-rc.4（0.2.x 九版逐版独立宿主树实测，0.3.0 系列 rc.1/rc.4 实测补丁 66/66、宿主层 20/20；dsh-go 2.3.0 / NA v1.5 原生状态条与会话菜单；tools/verify-hosts.sh 可复跑）。",
   "author": "YG",
   "license": "AGPL-3.0",
   "type": "module",
@@ -92,7 +92,7 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.7.79-xi.2/dsh-go-unrestricted-1.7.79-xi.2.tgz",
+      "tarball": "https://github.com/Trace520/xi-tool/releases/download/v1.8.8-xi.1/dsh-go-unrestricted-1.8.8-xi.1.tgz",
       "git": "https://github.com/Trace520/xi-tool.git"
     },
     "compatibility": {
@@ -116,6 +116,7 @@
         "0.3.0-rc.1": "compatible",
         "0.3.0-rc.2": "compatible",
         "0.3.0-rc.3": "compatible",
+        "0.3.0-rc.4": "compatible",
         "0.3.0": "compatible"
       }
     }
@@ -236,6 +237,28 @@
             "en": "Skills"
           },
           "icon": "skill"
+        }
+      ],
+      "composer.strip": [
+        {
+          "id": "armor-strip",
+          "icon": "wrench",
+          "text": "xi工具 · 就绪",
+          "panel": "purge"
+        }
+      ],
+      "session.actions": [
+        {
+          "id": "xi-open-panel",
+          "label": {
+            "zh": "xi工具",
+            "en": "xi Tool"
+          },
+          "icon": "wrench",
+          "effect": {
+            "type": "open",
+            "page": "panel:purge"
+          }
         }
       ]
     },
